@@ -1,0 +1,99 @@
+---
+title: 'Social and IDP login'
+description: 'Configure social and third-party identity provider (IDP) login in the Okta Sign-In Widget, including button placement, callback handling, and CAPTCHA integration.'
+keywords: ['social login', 'IDP', 'identity provider', 'idpDisplay', 'interaction_required', 'CAPTCHA', 'hCaptcha', 'reCAPTCHA']
+---
+
+The Sign-In Widget supports login via third-party identity providers (IDPs) such as Google, Facebook, Apple, and others configured in your Okta org. When a user selects a social IDP button, they are redirected to the third-party IDP for authentication and then redirected back to your application.
+
+## IDP button placement
+
+Use the `idpDisplay` option to control where IDP buttons appear relative to the Okta login form.
+
+| Value | Behavior |
+|---|---|
+| `SECONDARY` | IDP buttons appear **below** the Okta login form (default) |
+| `PRIMARY` | IDP buttons appear **above** the Okta login form |
+
+```javascript
+var signIn = new OktaSignIn({
+  issuer: 'https://{yourOktaDomain}/oauth2/default',
+  clientId: '{{clientId of your OIDC app}}',
+  redirectUri: '{{redirectUri configured in OIDC app}}',
+  idpDisplay: 'PRIMARY',
+});
+```
+
+<Tip>
+  Use `PRIMARY` when social login is the preferred or primary authentication method for your users and you want to reduce friction by placing those options at the top.
+</Tip>
+
+---
+
+## Handling the Social/IDP callback
+
+After the user authenticates with a third-party IDP, they are redirected back to your application's `redirectUri`. Two outcomes are possible:
+
+- **No further input required** — the redirect includes an `interaction_code` parameter. Handle this as a standard [OAuth callback](/flows/redirect-callbacks#oauth-callback).
+- **Further input required** — the redirect includes `error=interaction_required`. You must re-render the widget to continue the flow.
+
+<Steps>
+  <Step title="Check for interaction_required on your callback route">
+    Inspect the `error` query parameter when the user lands on your `redirectUri`.
+  </Step>
+  <Step title="Re-render the widget if interaction is required">
+    Use the same configuration as the initial render. The widget automatically resumes the transaction.
+
+    ```javascript
+    // Check for interaction_required and re-render if needed
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('error') === 'interaction_required') {
+      signIn.showSignIn({ el: '#osw-container' });
+    }
+    ```
+  </Step>
+</Steps>
+
+<Note>
+  SPA applications may ordinarily receive tokens directly without a redirect. However, when Social/IDP login is involved, a redirect will occur and the callback must be handled. All SPA apps that support social login should implement OAuth callback handling. See [redirect callbacks](/flows/redirect-callbacks) for details.
+</Note>
+
+---
+
+## CAPTCHA configuration
+
+The widget supports CAPTCHA challenges on sign-in and registration forms to protect against automated attacks. Both hCaptcha and reCAPTCHA v2 are supported.
+
+CAPTCHA must be configured in your Okta org. The widget configuration below overrides the default script sources, which is useful in regions where standard CDN endpoints are blocked (for example, China).
+
+<Tabs>
+  <Tab title="hCaptcha">
+    ```javascript
+    hcaptcha: {
+      scriptSource: 'https://cn1.hcaptcha.com/1/api.js',
+      scriptParams: {
+        apihost: 'https://cn1.hcaptcha.com',
+        endpoint: 'https://cn1.hcaptcha.com',
+        assethost: 'https://assets-cn1.hcaptcha.com',
+        imghost: 'https://imgs-cn1.hcaptcha.com',
+        reportapi: 'https://reportapi-cn1.hcaptcha.com',
+      }
+    }
+    ```
+
+    The `scriptSource` and each `scriptParams` entry override the corresponding hCaptcha CDN URLs. This is primarily used to point to regional hCaptcha endpoints.
+  </Tab>
+  <Tab title="reCAPTCHA v2">
+    ```javascript
+    recaptcha: {
+      scriptSource: 'https://recaptcha.net/recaptcha/api.js'
+    }
+    ```
+
+    Override `scriptSource` to load the reCAPTCHA script from an alternate URL. For example, `recaptcha.net` is accessible in regions where `google.com` is restricted.
+  </Tab>
+</Tabs>
+
+<Info>
+  CAPTCHA is enabled and configured in the Okta Admin Console under **Security > CAPTCHA**. The widget reads the CAPTCHA settings from your org automatically; the configuration above is only needed to override default script sources.
+</Info>

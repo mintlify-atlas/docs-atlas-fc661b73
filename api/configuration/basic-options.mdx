@@ -1,0 +1,173 @@
+---
+title: 'Basic options'
+description: 'Core configuration options for the Okta Sign-In Widget.'
+keywords: ['okta', 'sign-in widget', 'configuration', 'issuer', 'clientId', 'redirectUri']
+---
+
+Configure the widget by passing an options object to the `OktaSignIn` constructor.
+
+```javascript
+var signIn = new OktaSignIn({
+  issuer: 'https://{yourOktaDomain}/oauth2/default',
+  clientId: '{yourClientId}',
+  redirectUri: '{yourRedirectUri}',
+  // additional options below
+});
+```
+
+<Note>
+  Okta-hosted widgets should **not** set `issuer`, `clientId`, or `redirectUri`. Those values are injected automatically by the hosted page configuration.
+</Note>
+
+---
+
+<ParamField body="issuer" type="string" required>
+  The URL of the Authorization Server that issues OAuth tokens to your application.
+
+  <Tabs>
+    <Tab title="Default Custom AS">
+      ```javascript
+      issuer: 'https://{yourOktaDomain}/oauth2/default'
+      ```
+    </Tab>
+    <Tab title="Custom AS">
+      ```javascript
+      issuer: 'https://{yourOktaDomain}/oauth2/custom'
+      ```
+    </Tab>
+    <Tab title="Org AS">
+      ```javascript
+      // Use when you need access to the Okta User API
+      issuer: 'https://{yourOktaDomain}'
+      ```
+    </Tab>
+  </Tabs>
+
+  <Note>
+    The Okta Organization Authorization Server is intended only for accessing the Okta User API and does not support all features of a Custom Authorization Server, such as custom scopes on access tokens. Use a Custom Authorization Server for securing access to your own resources.
+  </Note>
+</ParamField>
+
+<ParamField body="clientId" type="string" required>
+  The client ID of your OIDC application. You can find this value in the Okta Admin UI under the application's **General Settings**.
+</ParamField>
+
+<ParamField body="redirectUri" type="string" required>
+  The URI to use for the OAuth callback. This must match one of the **Sign-in redirect URIs** configured in your Okta application's **General Settings**.
+</ParamField>
+
+<ParamField body="useClassicEngine" type="boolean" default="false">
+  Set to `true` to run the widget against the Classic Engine instead of Identity Engine.
+
+  <Warning>
+    This option, along with Classic Engine support, will be removed in a future widget version. All customers are encouraged to migrate to Identity Engine. See [Migrating to OIE](https://developer.okta.com/docs/guides/migrate-to-oie/) for details.
+  </Warning>
+</ParamField>
+
+<ParamField body="codeChallenge" type="string">
+  The [PKCE](https://oauth.net/2/pkce/) code challenge for server-side web applications.
+
+  SPA applications do not need this option — the widget manages the entire PKCE transaction automatically. Web applications should generate a code challenge and code secret server-side, pass the challenge to the widget, and use the secret server-side to obtain tokens on the redirect callback.
+
+  ```javascript
+  codeChallenge: '{{PKCE code challenge from backend}}'
+  ```
+</ParamField>
+
+<ParamField body="state" type="string">
+  An application-provided value returned as a query parameter on the redirect login callback or email verify callback. If not set, a random value is generated automatically.
+
+  When handling an email verify callback, pass the `state` value from the callback URL query parameters back to the widget (along with `otp`) to resume the current transaction.
+
+  ```javascript
+  state: '{{state from URL}}',
+  otp: '{{otp from URL}}'
+  ```
+</ParamField>
+
+<ParamField body="otp" type="string">
+  The one-time passcode from an email verify callback URL. Pass this value (along with `state`) when handling an email verify callback to allow the widget to resume the transaction.
+
+  ```javascript
+  state: '{{state from URL}}',
+  otp: '{{otp from URL}}'
+  ```
+</ParamField>
+
+<ParamField body="scopes" type="string[]" default="['openid', 'email']">
+  The OAuth scopes to request in the returned `id_token` or `access_token`. You must include `openid` as one of the scopes.
+
+  ```javascript
+  scopes: ['openid', 'email', 'profile']
+  ```
+</ParamField>
+
+<ParamField body="idpDisplay" type="'PRIMARY' | 'SECONDARY'" default="'SECONDARY'">
+  Controls the display order of external identity provider (IdP) buttons relative to the Okta login form.
+
+  - `PRIMARY` — IdP buttons appear **above** the Okta login form
+  - `SECONDARY` — IdP buttons appear **below** the Okta login form
+</ParamField>
+
+<ParamField body="flow" type="'login' | 'signup' | 'resetPassword' | 'unlockAccount'">
+  Bootstrap the widget directly into a specific flow, bypassing the default sign-in view.
+</ParamField>
+
+<ParamField body="authParams" type="object">
+  Options passed directly to the underlying `OktaAuth` client. Use this for features that are not exposed directly in the widget's configuration.
+
+  ```javascript
+  authParams: {
+    ignoreSignature: true
+  }
+  ```
+
+  <Note>
+    When `authClient` is set, `authParams` is ignored.
+  </Note>
+</ParamField>
+
+<ParamField body="authClient" type="OktaAuth">
+  A pre-configured `OktaAuth` instance to use instead of the widget's built-in client. When provided, `authParams` is ignored.
+
+  <Warning>
+    The `OktaAuth` instance must be the same version as the `okta-auth-js` library bundled with the widget. Using a different version may cause unexpected behavior.
+  </Warning>
+</ParamField>
+
+<ParamField body="backToSignInLink" type="string">
+  Overrides the URL for the "Back to sign in" link. If not set, the widget navigates to Primary Auth.
+
+  ```javascript
+  backToSignInLink: 'https://www.backtosignin.com'
+  ```
+
+  <Note>
+    For compatibility with earlier widget versions, `signOutLink` is accepted as an alias for `backToSignInLink`.
+  </Note>
+</ParamField>
+
+<ParamField body="cspNonce" type="string">
+  A [nonce](https://content-security-policy.com/nonce/) value from your `Content-Security-Policy` header. The widget injects inline script and style blocks at runtime; setting this nonce allows those blocks to execute when a strict CSP is in place.
+
+  <Note>
+    The `nonce` directive was added in CSP Level 2. You may still see CSP errors in browsers that do not support it.
+  </Note>
+</ParamField>
+
+<ParamField body="transformUsername" type="function">
+  A callback function that transforms the username before it is sent to Okta. Use this when there is a mapping between what users enter and their actual Okta username.
+
+  The function receives two arguments:
+
+  - `username` (string) — the value entered by the user
+  - `operation` (string) — the current operation: `PRIMARY_AUTH`, `FORGOT_PASSWORD`, or `UNLOCK_ACCOUNT`
+
+  ```javascript
+  transformUsername: (username, operation) => {
+    return username.includes('@acme.com')
+      ? username
+      : username + '@acme.com';
+  }
+  ```
+</ParamField>

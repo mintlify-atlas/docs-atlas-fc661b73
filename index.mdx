@@ -1,97 +1,92 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Okta Sign-In Widget"
+description: "A JavaScript widget that provides a fully featured, customizable login experience for authenticating and registering users in web and mobile applications."
 ---
 
-## Setting up
+The Okta Sign-In Widget is a self-contained JavaScript library that delivers a production-ready authentication UI out of the box. Embed it directly into your app or use the Okta-hosted version — either way, it handles login, registration, MFA, password reset, and more with full support for Okta Identity Engine.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Introduction" icon="book-open" href="/introduction">
+    Learn what the Sign-In Widget is, how it works, and which deployment model fits your needs.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="SPA Quickstart" icon="rocket" href="/quickstart-spa">
+    Embed the widget in a Single Page Application and get tokens in minutes.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Web App Quickstart" icon="server" href="/quickstart-web">
+    Use the widget in a server-side web application with redirect-based OAuth flows.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API Reference" icon="code" href="/api/okta-sign-in">
+    Explore the full public API — constructor, methods, events, and configuration options.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Choose your deployment model
 
-Everything you need to create world-class documentation.
+<CardGroup cols={3}>
+  <Card title="Okta-hosted (default)" icon="cloud" href="/guides/okta-hosted">
+    Use Okta's default sign-in page at your organization's Okta URL. No code required.
+  </Card>
+  <Card title="Okta-hosted (custom domain)" icon="globe" href="/guides/okta-hosted">
+    Host the widget under your own domain with full template customization.
+  </Card>
+  <Card title="Embedded (self-hosted)" icon="brackets-curly" href="/guides/embedded-widget">
+    Embed the widget directly in your app for the highest level of control and customization.
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Get up and running
 
-## Need inspiration?
+<Steps>
+  <Step title="Install the widget">
+    Install via npm or load from the Okta CDN.
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+    ```bash
+    npm install @okta/okta-signin-widget
+    ```
+  </Step>
+  <Step title="Create a widget instance">
+    Initialize with your Okta domain, client ID, and redirect URI.
+
+    ```javascript
+    import OktaSignIn from '@okta/okta-signin-widget';
+
+    const signIn = new OktaSignIn({
+      issuer: 'https://{yourOktaDomain}/oauth2/default',
+      clientId: '{yourClientId}',
+      redirectUri: '{yourRedirectUri}',
+    });
+    ```
+  </Step>
+  <Step title="Render and handle tokens">
+    Call `showSignIn` to render the widget and receive OAuth tokens on success.
+
+    ```javascript
+    signIn.showSignIn({ el: '#okta-signin-container' })
+      .then(res => signIn.authClient.handleLoginRedirect(res.tokens))
+      .catch(err => console.error('Sign-in error', err));
+    ```
+  </Step>
+</Steps>
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Okta Identity Engine" icon="shield-check" href="/flows/identity-engine">
+    Full support for OIE interaction code flow, MFA, and passwordless authentication.
+  </Card>
+  <Card title="Customization" icon="palette" href="/customization/branding">
+    Apply your brand colors, logo, and custom CSS. Override any UI string with i18n.
+  </Card>
+  <Card title="Localization" icon="language" href="/customization/localization">
+    50+ built-in languages with dynamic loading and support for custom translations.
+  </Card>
+  <Card title="Lifecycle hooks" icon="webhook" href="/customization/hooks">
+    Run async logic before or after any view renders — ideal for instrumentation and custom flows.
+  </Card>
+  <Card title="Social / IDP login" icon="user-group" href="/flows/social-idp">
+    Integrate external identity providers like Google, Facebook, and SAML IDPs.
+  </Card>
+  <Card title="Migration guide" icon="arrow-up-right" href="/migration/migrating-to-v7">
+    Upgrading from an older version? Follow the step-by-step migration guide.
+  </Card>
+</CardGroup>

@@ -1,0 +1,102 @@
+---
+title: 'Hooks'
+description: 'Run async callbacks before or after specific Sign-In Widget views render to add logging, analytics, or custom user input.'
+keywords: ['hooks', 'before', 'after', 'async', 'callbacks', 'lifecycle']
+---
+
+Hooks are asynchronous callbacks that execute before or after a specific widget view is rendered. They let you add custom logic — such as logging, analytics, or additional user input — at precise points in the authentication flow.
+
+## How hooks work
+
+When a hook is registered for a view, the widget pauses normal execution at the configured point and waits for the hook's returned `Promise` to resolve before proceeding. This blocking behavior guarantees that your logic completes before the widget moves on.
+
+<Warning>
+  Long-running or never-resolving Promises will block the widget indefinitely. Always ensure your hook functions resolve in a timely manner.
+</Warning>
+
+## Registering hooks
+
+Hooks can be registered in two ways: via the widget configuration object at initialization, or at runtime using the `before()` and `after()` instance methods.
+
+### Config-based hooks
+
+Pass a `hooks` object in the widget configuration. Keys are view names, and each key maps to an object with `before` and/or `after` arrays of async functions.
+
+```javascript
+hooks: {
+  'identify': {
+    after: [
+      async function afterIdentify() {
+        // custom logic goes here
+      }
+    ]
+  },
+  'success-redirect': {
+    before: [
+      async function beforeSuccessRedirect() {
+        // custom logic goes here
+      }
+    ]
+  }
+}
+```
+
+### Runtime hooks
+
+Add hooks after the widget is initialized using the `before()` and `after()` methods on the widget instance.
+
+```javascript
+signIn.before('success-redirect', async () => {
+  // custom logic goes here
+});
+
+signIn.after('identify', async () => {
+  // custom logic goes here
+});
+```
+
+<Note>
+  The `after` hook is only supported on Identity Engine (OIE). Classic Engine supports `before` hooks only.
+</Note>
+
+## Common use cases
+
+<AccordionGroup>
+  <Accordion title="Logging and instrumentation">
+
+    Fire events to your logging or observability platform when the user reaches key steps in the flow.
+
+    ```javascript
+    signIn.after('identify', async () => {
+      myLogger.track('widget:identify:complete');
+    });
+    ```
+
+  </Accordion>
+  <Accordion title="Analytics">
+
+    Send analytics events before a successful redirect to record conversion.
+
+    ```javascript
+    signIn.before('success-redirect', async () => {
+      await analytics.track('sign_in_success');
+    });
+    ```
+
+  </Accordion>
+  <Accordion title="Custom user input">
+
+    Show a custom dialog or collect additional information from the user before the widget proceeds.
+
+    ```javascript
+    signIn.before('success-redirect', async () => {
+      await showConsentDialog();
+    });
+    ```
+
+  </Accordion>
+</AccordionGroup>
+
+## Available view names
+
+The full list of view names you can attach hooks to is in [`RemediationConstants.js`](https://github.com/okta/okta-signin-widget/blob/master/src/v2/ion/RemediationConstants.js#L19) in the widget source.

@@ -1,0 +1,109 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Okta Sign-In Widget",
+  "projectDescription": "A JavaScript widget that provides a fully featured, customizable login experience for authenticating and registering users in web and mobile applications.",
+  "theme": "luma",
+  "primaryColor": "#848c8e",
+  "lightColor": "#11161e",
+  "darkColor": "#cfd0d2",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart-spa",
+              "quickstart-web"
+            ]
+          },
+          {
+            "group": "Integration Guides",
+            "pages": [
+              "guides/okta-hosted",
+              "guides/embedded-widget",
+              "guides/cdn-installation",
+              "guides/npm-installation"
+            ]
+          },
+          {
+            "group": "Customization",
+            "pages": [
+              "customization/branding",
+              "customization/localization",
+              "customization/hooks",
+              "customization/custom-buttons"
+            ]
+          },
+          {
+            "group": "Authentication Flows",
+            "pages": [
+              "flows/identity-engine",
+              "flows/redirect-callbacks",
+              "flows/registration",
+              "flows/social-idp"
+            ]
+          },
+          {
+            "group": "Migration & Troubleshooting",
+            "pages": [
+              "migration/migrating-to-v7",
+              "migration/classic-to-oie",
+              "troubleshooting/browser-support"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Widget API",
+            "pages": [
+              "api/okta-sign-in",
+              "api/methods",
+              "api/events"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "api/configuration/basic-options",
+              "api/configuration/brand-assets",
+              "api/configuration/feature-flags"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Out-of-the-box authentication UI with full OIDC and OAuth 2.0 support",
+    "Okta Identity Engine (OIE) support with interaction code flow",
+    "Embedded and Okta-hosted deployment modes",
+    "50+ language localizations with customizable i18n strings",
+    "Lifecycle hooks for before/after view rendering",
+    "Custom branding with logo, colors, and CSS theming",
+    "Multi-factor authentication (MFA) and passwordless flows",
+    "Social/IDP login integration",
+    "CDN and npm package distribution",
+    "TypeScript type definitions included"
+  ],
+  "publicApiSurface": [
+    "OktaSignIn (constructor)",
+    "showSignIn(options)",
+    "showSignInAndRedirect(options)",
+    "showSignInToGetTokens(options)",
+    "hide()",
+    "show()",
+    "remove()",
+    "on(event, callback)",
+    "off(event, callback)",
+    "before(formName, hookFn)",
+    "after(formName, hookFn)",
+    "authClient",
+    "renderEl(options, successFn, errorFn)"
+  ]
+}

@@ -1,0 +1,349 @@
+---
+title: 'Methods'
+description: 'Public methods available on an OktaSignIn instance for rendering, controlling, and hooking into the widget lifecycle.'
+keywords: ['okta', 'sign-in widget', 'methods', 'showSignIn', 'showSignInAndRedirect', 'renderEl', 'hooks']
+---
+
+All methods are called on an `OktaSignIn` instance created with the [constructor](/api/okta-sign-in).
+
+## Rendering
+
+### showSignIn
+
+Renders the widget to the DOM. Returns a promise that resolves with the authentication result or rejects on unrecoverable error. If the sign-on policy requires a redirect to Okta or an external IdP, the browser will redirect and the promise will not resolve.
+
+```typescript
+showSignIn(options?: RenderOptions): Promise<RenderResult>
+```
+
+<Tip>
+  This is the recommended method for single-page applications (SPAs). For server-side web apps, use [`showSignInAndRedirect`](#showsigninandredirect).
+</Tip>
+
+<ParamField body="options" type="RenderOptions">
+  Options that override the constructor configuration for this render call.
+
+  <Expandable title="properties">
+    <ParamField body="el" type="string">
+      CSS selector for the container element to render the widget into (e.g. `'#osw-container'`).
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+**Returns:** `Promise<RenderResult>` — resolves with a `RenderResult` object on success.
+
+<Expandable title="RenderResult shape">
+  <ResponseField name="status" type="string" required>
+    One of `'SUCCESS'`, `'FORGOT_PASSWORD_EMAIL_SENT'`, `'ACTIVATION_EMAIL_SENT'`, `'REGISTRATION_COMPLETE'`, `'UNLOCK_ACCOUNT_EMAIL_SENT'`.
+  </ResponseField>
+  <ResponseField name="tokens" type="Tokens">
+    Present when `status` is `'SUCCESS'` and using an OIDC flow. Contains `accessToken`, `idToken`, and `refreshToken`.
+  </ResponseField>
+  <ResponseField name="code" type="string">
+    Authorization code. Present in authorization code flows before token exchange.
+  </ResponseField>
+  <ResponseField name="state" type="string">
+    The `state` value passed to the widget, returned unchanged.
+  </ResponseField>
+</Expandable>
+
+```javascript
+signIn.showSignIn({
+  el: '#osw-container',
+}).then(response => {
+  signIn.authClient.handleLoginRedirect(response.tokens);
+}).catch(error => {
+  // Known errors: CONFIG_ERROR, UNSUPPORTED_BROWSER_ERROR
+  console.log('login error', error);
+});
+```
+
+---
+
+### showSignInAndRedirect
+
+Renders the widget to the DOM and always redirects to the OAuth callback on successful authentication. The returned promise never resolves on success — the browser redirects instead.
+
+On redirect, the URL will contain either:
+- `interaction_code` — on success
+- `error` and `error_description` — on failure
+- `state` — always returned, matching the value passed to the widget
+
+```typescript
+showSignInAndRedirect(options?: RenderOptions): Promise<void>
+```
+
+<Tip>
+  Use this method for server-side web applications using the authorization code flow.
+</Tip>
+
+<ParamField body="options" type="RenderOptions">
+  Options that override the constructor configuration for this render call.
+
+  <Expandable title="properties">
+    <ParamField body="el" type="string">
+      CSS selector for the container element to render the widget into (e.g. `'#osw-container'`).
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+```javascript
+signIn.showSignInAndRedirect({
+  el: '#osw-container',
+}).catch(error => {
+  console.error(error);
+});
+```
+
+---
+
+### showSignInToGetTokens
+
+Renders the widget and returns a promise that resolves directly to OAuth tokens. Internally sets `redirect: 'never'`, so it will never redirect the browser.
+
+```typescript
+showSignInToGetTokens(options?: RenderOptions): Promise<Tokens>
+```
+
+<Warning>
+  Do not use this method with the `authorization_code` flow without PKCE. Use [`showSignInAndRedirect`](#showsigninandredirect) instead. The widget throws a `ConfigError` if it detects this misconfiguration.
+</Warning>
+
+<ParamField body="options" type="RenderOptions">
+  Options that override the constructor configuration for this render call.
+</ParamField>
+
+**Returns:** `Promise<Tokens>` — resolves with token objects (`accessToken`, `idToken`, `refreshToken`).
+
+```javascript
+signIn.showSignInToGetTokens({
+  el: '#osw-container',
+}).then(tokens => {
+  signIn.authClient.tokenManager.setTokens(tokens);
+}).catch(error => {
+  console.error(error);
+});
+```
+
+---
+
+### renderEl
+
+Low-level render method. Accepts optional success and error callbacks in addition to the render options. All higher-level render methods delegate to `renderEl` internally.
+
+```typescript
+renderEl(
+  renderOptions: RenderOptions,
+  successFn?: RenderSuccessCallback,
+  errorFn?: RenderErrorCallback
+): Promise<RenderResult>
+```
+
+<Note>
+  Prefer [`showSignIn`](#showsignin) or [`showSignInAndRedirect`](#showsigninandredirect) for new integrations. `renderEl` is provided for compatibility with older integrations.
+</Note>
+
+<Warning>
+  Calling `renderEl` (or any render method) a second time on the same instance without calling [`remove()`](#remove) first throws an error: `"An instance of the widget has already been rendered. Call remove() first."`
+</Warning>
+
+<ParamField body="renderOptions" type="RenderOptions" required>
+  Render configuration. Must include `el` or `$el` to specify the container element.
+</ParamField>
+
+<ParamField body="successFn" type="(res: RenderResult) => void">
+  Callback invoked on successful authentication.
+</ParamField>
+
+<ParamField body="errorFn" type="(err: RenderError) => void">
+  Callback invoked on unrecoverable error. `RenderError` has `name` (`'CONFIG_ERROR'` | `'UNSUPPORTED_BROWSER_ERROR'` | string) and `message` fields.
+</ParamField>
+
+---
+
+## Visibility control
+
+### hide
+
+Hides the widget but keeps it in the DOM. The widget's state is preserved.
+
+```typescript
+hide(): void
+```
+
+```javascript
+signIn.hide();
+```
+
+---
+
+### show
+
+Shows the widget if it was previously hidden with [`hide()`](#hide).
+
+```typescript
+show(): void
+```
+
+```javascript
+signIn.show();
+```
+
+---
+
+### remove
+
+Removes the widget from the DOM entirely and clears the internal router. After calling `remove()`, you can call a render method again to re-mount the widget.
+
+```typescript
+remove(): void
+```
+
+```javascript
+signIn.remove();
+```
+
+---
+
+## Events
+
+### on
+
+Subscribes to a widget event. Event handlers are wrapped internally to catch and log errors, preventing unhandled promise rejections from propagating.
+
+```typescript
+on(event: EventName, callback: EventCallback | EventCallbackWithError): void
+```
+
+`EventName` is one of `'ready'`, `'afterError'`, or `'afterRender'`. See [Events](/api/events) for details on each event and callback signatures.
+
+<ParamField body="event" type="EventName" required>
+  The event to subscribe to: `'ready'`, `'afterError'`, or `'afterRender'`.
+</ParamField>
+
+<ParamField body="callback" type="EventCallback | EventCallbackWithError" required>
+  Function called when the event fires. Receives an `EventContext` object and, for `afterError`, an additional `EventErrorContext` argument.
+</ParamField>
+
+```javascript
+signIn.on('ready', function(context) {
+  console.log('Widget ready', context);
+});
+```
+
+---
+
+### off
+
+Unsubscribes from widget events. Calling without arguments removes all listeners from all events.
+
+```typescript
+off(event?: EventName, callback?: EventCallback | EventCallbackWithError): void
+```
+
+<ParamField body="event" type="EventName">
+  The event to unsubscribe from. Omit to remove all listeners from all events.
+</ParamField>
+
+<ParamField body="callback" type="EventCallback | EventCallbackWithError">
+  The specific listener to remove. Omit to remove all listeners for the given event.
+</ParamField>
+
+```javascript
+signIn.off();                   // remove all listeners from all events
+signIn.off('ready');            // remove all 'ready' listeners
+signIn.off('ready', onReady);   // remove a specific listener
+```
+
+---
+
+## Hooks
+
+Hooks let you inject async logic at specific points in the widget's lifecycle. They run before or after a named view renders.
+
+### before
+
+Registers an async hook function that executes before a named view renders. Execution of the view is paused until the hook function resolves.
+
+```typescript
+before(formName: string, callbackFn: HookFunction): void
+```
+
+<ParamField body="formName" type="string" required>
+  The name of the form/view to hook into (e.g. `'success-redirect'`, `'identify'`).
+</ParamField>
+
+<ParamField body="callbackFn" type="HookFunction" required>
+  An async function that runs before the view renders. The view waits for this function to resolve.
+</ParamField>
+
+```javascript
+signIn.before('success-redirect', async () => {
+  await myAnalyticsService.track('login_success');
+  // widget continues rendering after this resolves
+});
+```
+
+---
+
+### after
+
+Registers an async hook function that executes after a named view renders.
+
+```typescript
+after(formName: string, callbackFn: HookFunction): void
+```
+
+<Note>
+  `after` hooks are only supported when using the Okta Identity Engine (OIE). They are not available in Classic Engine.
+</Note>
+
+<ParamField body="formName" type="string" required>
+  The name of the form/view to hook into (e.g. `'identify'`).
+</ParamField>
+
+<ParamField body="callbackFn" type="HookFunction" required>
+  An async function that runs after the view renders.
+</ParamField>
+
+```javascript
+signIn.after('identify', async () => {
+  await myAnalyticsService.track('identify_rendered');
+});
+```
+
+---
+
+## User
+
+### getUser
+
+Returns the current user from the router's app state. Only available after the widget has rendered and the user has authenticated.
+
+```typescript
+getUser(): any
+```
+
+```javascript
+const user = signIn.getUser();
+// user object is available after successful authentication
+```
+
+<Note>
+  `getUser()` returns data from the widget's internal app state. For reliable user profile access, use `signIn.authClient.getUser()` from the `@okta/okta-auth-js` SDK instead.
+</Note>
+
+---
+
+## Properties
+
+### authClient
+
+The underlying `@okta/okta-auth-js` instance used by the widget. Available immediately after constructing the widget, before rendering.
+
+```javascript
+const tokens = await signIn.authClient.tokenManager.getTokens();
+const isLoggedIn = await signIn.authClient.isAuthenticated();
+```
+
+See the [okta-auth-js API reference](https://github.com/okta/okta-auth-js#api-reference) for all available methods.

@@ -1,0 +1,106 @@
+---
+title: 'Redirect callbacks'
+description: 'Understand the three types of redirect callbacks in the Okta Sign-In Widget: OAuth, Social/IDP, and Email verify — and how to handle each one.'
+keywords: ['redirect callback', 'OAuth callback', 'interaction code', 'social IDP callback', 'email verify callback', 'OTP', 'interaction_required']
+---
+
+A redirect callback occurs when your app is reloaded in the browser as part of an authentication [flow](/flows/identity-engine). During a redirect callback, the app loads at a specific URL path defined in your Okta application configuration.
+
+<Info>
+  Most callbacks can only be handled once and produce an error if handled a second time. After handling a callback, redirect to a well-known or previously saved URL path to avoid errors on page reload.
+</Info>
+
+<Note>
+  Most apps should be prepared to handle one or more redirect callbacks. Some SPA applications may receive tokens without any redirect when the sign-on policy does not require it. However, logic must be added for policies that include Social/IDP sign-in or email verification.
+</Note>
+
+## OAuth callback
+
+The OAuth callback is the last step of the [interaction code flow](/flows/identity-engine). On successful authentication, the browser is redirected to Okta, which processes the request and then redirects back to your application's `redirectUri`.
+
+**Query parameters included on the callback URL:**
+
+| Parameter | Description |
+|---|---|
+| `interaction_code` | Present on success; must be exchanged for tokens |
+| `state` | The state value originally passed to the widget; used to match the callback with the user session |
+| `error` | Present on failure |
+| `error_description` | Human-readable description of the error |
+
+**All web applications handle an OAuth callback.** SPA applications often receive tokens directly from `showSignIn` without a redirect, but if the sign-on policy requires redirection for any reason — such as Social/IDP integration — they will receive an OAuth callback instead. For this reason, all SPA apps should be prepared to handle an OAuth callback.
+
+<Tip>
+  The widget does not handle the OAuth callback directly. Server-side web applications should use one of the [Okta SDKs](https://developer.okta.com/code/) to process the callback. SPA applications can use the `authClient` built into the widget.
+</Tip>
+
+### SPA client-side handling
+
+```javascript
+// https://myapp.mycompany.com/login/callback?interaction_code=ABC&state=XYZ
+if (signIn.authClient.isLoginRedirect()) {
+  await signIn.authClient.handleLoginRedirect();
+}
+```
+
+Run this check on your callback route before rendering the widget. `authClient` is exposed as a property on the `OktaSignIn` instance.
+
+---
+
+## Social/IDP callback
+
+After signing in with a third-party identity provider (IDP), the user is redirected back to your application's `redirectUri`. The outcome depends on whether further user input is needed:
+
+- **No further input required** — the callback contains an `interaction_code` parameter and is handled as a standard [OAuth callback](#oauth-callback).
+- **Further input required** — the callback contains `error=interaction_required`. The widget must be rendered again to continue the flow.
+
+<Steps>
+  <Step title="Check for interaction_required">
+    On your callback route, inspect the `error` query parameter.
+  </Step>
+  <Step title="Re-render the widget if needed">
+    If `error` equals `interaction_required`, render the widget again using the same configuration as the first render. The widget automatically resumes the transaction.
+
+    ```javascript
+    // Check for interaction_required and re-render if needed
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('error') === 'interaction_required') {
+      signIn.showSignIn({ el: '#osw-container' });
+    }
+    ```
+  </Step>
+</Steps>
+
+<Note>
+  The `state` parameter is also returned on the Social/IDP callback. Server-side web applications can use it to match the callback request with the correct user session.
+</Note>
+
+---
+
+## Email verify callback
+
+Your application must handle an email verify callback when your sign-on policy uses [Email Magic Link or OTP](https://developer.okta.com/docs/guides/authenticators-okta-email/nodejs/main/). When the user clicks the magic link in the email, they are redirected to your application's email verify callback URI.
+
+**Query parameters included on the callback URL:**
+
+| Parameter | Description |
+|---|---|
+| `otp` | One-time passcode to be passed to the widget |
+| `state` | The state value from the original authentication request |
+
+Pass both values to the widget constructor when re-rendering on the email verify callback route:
+
+```javascript
+var signIn = new OktaSignIn({
+  issuer: 'https://{yourOktaDomain}/oauth2/default',
+  clientId: '{{clientId of your OIDC app}}',
+  redirectUri: '{{redirectUri configured in OIDC app}}',
+  state: '{{state from URL}}',
+  otp: '{{otp from URL}}'
+});
+```
+
+<Warning>
+  The `otp` is single-use and time-limited. If the widget is not rendered promptly after the callback, the OTP may expire and the user will need to request a new email.
+</Warning>
+
+As with the Social/IDP callback, render the widget with the same configuration as the original request. The widget will automatically proceed with the email verification transaction once `otp` and `state` are provided.

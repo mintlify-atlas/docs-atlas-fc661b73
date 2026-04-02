@@ -1,0 +1,185 @@
+---
+title: 'Embedded sign-in widget'
+description: 'Embed the Okta Sign-In Widget directly in your application for full configuration control and the highest level of customization.'
+keywords: ['embedded widget', 'self-hosted', 'showSignIn', 'showSignInAndRedirect', 'SPA', 'web app', 'OIDC']
+---
+
+Embedding the Sign-In Widget directly in your application gives you full access to the widget's [configuration options](https://github.com/okta/okta-signin-widget#configuration) and [API](https://github.com/okta/okta-signin-widget#api-reference). This is the highest-customization integration mode and is suitable when the Okta-hosted page does not meet your requirements.
+
+<Info>
+  To get the widget into your application, use the [CDN installation](/guides/cdn-installation) or [npm installation](/guides/npm-installation) guide first, then return here for initialization and usage.
+</Info>
+
+## Basic initialization
+
+All embedded widget integrations start by constructing an `OktaSignIn` instance with your OIDC application credentials:
+
+```javascript
+var signIn = new OktaSignIn({
+  issuer: 'https://{yourOktaDomain}/oauth2/default',
+  clientId: '{{clientId of your OIDC app}}',
+  redirectUri: '{{redirectUri configured in OIDC app}}',
+});
+```
+
+| Parameter | Description |
+|-----------|-------------|
+| `issuer` | The URL of your Okta authorization server. Use `/oauth2/default` for the default custom authorization server. |
+| `clientId` | The client ID of the OIDC application you created in the Okta Admin Console. |
+| `redirectUri` | The URI Okta redirects to after authentication. Must be registered in your OIDC app settings. |
+
+## SPA vs. web application
+
+The correct render method depends on how your application is built.
+
+<Tabs>
+  <Tab title="SPA application">
+    Single-page applications run entirely in the browser. Use `showSignIn`, which resolves with tokens directly when no redirect is needed. In cases where a redirect does occur (for example, social login), handle the OAuth callback on your redirect page.
+
+    ```javascript
+    var signIn = new OktaSignIn({
+      issuer: 'https://{yourOktaDomain}/oauth2/default',
+      clientId: '{{clientId of your OIDC app}}',
+      redirectUri: '{{redirectUri configured in OIDC app}}',
+    });
+
+    signIn.showSignIn({
+      // Assumes there is an empty element on the page with an id of 'osw-container'
+      el: '#osw-container'
+    }).then(function(res) {
+      // Most flows resolve here with tokens — no redirect needed
+      signIn.authClient.handleLoginRedirect(res.tokens);
+    }).catch(function(error) {
+      // Errors the widget cannot recover from
+      // Known errors: CONFIG_ERROR, UNSUPPORTED_BROWSER_ERROR
+      console.log('login error', error);
+    });
+    ```
+  </Tab>
+  <Tab title="Web application">
+    Server-side web applications receive OAuth tokens on the server. Use `showSignInAndRedirect`, which always completes via a redirect to your `redirectUri`. Your server-side callback handler then processes the authorization code.
+
+    ```javascript
+    var signIn = new OktaSignIn({
+      issuer: 'https://{yourOktaDomain}/oauth2/default',
+      clientId: '{{clientId of your OIDC app}}',
+      redirectUri: '{{redirectUri configured in OIDC app}}',
+      state: '{{state passed from backend}}',       // passed back unchanged on redirect
+      codeChallenge: '{{PKCE code challenge from backend}}', // required for interaction code flow
+    });
+
+    signIn.showSignInAndRedirect({
+      el: '#osw-container'
+    }).catch(function(error) {
+      // Errors the widget cannot recover from
+      // Known errors: CONFIG_ERROR, UNSUPPORTED_BROWSER_ERROR
+    });
+    ```
+  </Tab>
+</Tabs>
+
+<Note>
+  `showSignIn` is recommended for SPA applications. `showSignInAndRedirect` is required for server-side web applications because OAuth tokens are received server-side and must arrive via redirect.
+</Note>
+
+## Flow options
+
+By default, the widget starts an authentication (login) flow. You can bootstrap the widget directly into a specific flow using the `flow` option. This is useful for building dedicated pages for registration, password reset, and account unlock.
+
+| Flow value | Purpose |
+|------------|---------|
+| `login` | Standard sign-in (default) |
+| `signup` | New user registration |
+| `resetPassword` | Password reset |
+| `unlockAccount` | Locked account recovery |
+
+<CodeGroup>
+
+```javascript login.html
+new OktaSignIn({
+  issuer: 'https://{yourOktaDomain}/oauth2/default',
+  clientId: '{{clientId of your OIDC app}}',
+  redirectUri: '{{redirectUri configured in OIDC app}}',
+  flow: 'login',
+});
+```
+
+```javascript signup.html
+new OktaSignIn({
+  issuer: 'https://{yourOktaDomain}/oauth2/default',
+  clientId: '{{clientId of your OIDC app}}',
+  redirectUri: '{{redirectUri configured in OIDC app}}',
+  flow: 'signup',
+});
+```
+
+```javascript reset-password.html
+new OktaSignIn({
+  issuer: 'https://{yourOktaDomain}/oauth2/default',
+  clientId: '{{clientId of your OIDC app}}',
+  redirectUri: '{{redirectUri configured in OIDC app}}',
+  flow: 'resetPassword',
+});
+```
+
+```javascript unlock-account.html
+new OktaSignIn({
+  issuer: 'https://{yourOktaDomain}/oauth2/default',
+  clientId: '{{clientId of your OIDC app}}',
+  redirectUri: '{{redirectUri configured in OIDC app}}',
+  flow: 'unlockAccount',
+});
+```
+
+</CodeGroup>
+
+<Warning>
+  A flow only works if the corresponding feature is enabled in the Okta Admin Console. For example, bootstrapping `flow: 'signup'` will return an error if Profile Enrollment (user sign-up) is not enabled for your org.
+</Warning>
+
+## Redirect callbacks
+
+A redirect callback occurs when the browser is reloaded at your `redirectUri` as part of a flow. Your application must be prepared to handle these callbacks before rendering any new widget instance.
+
+There are three types of redirect callbacks:
+
+<AccordionGroup>
+  <Accordion title="OAuth callback" defaultOpen={true}>
+    The OAuth callback is the final step of the interaction code flow. On success, Okta redirects to your `redirectUri` with an `interaction_code` query parameter. On failure, `error` and `error_description` parameters are present.
+
+    **All web applications handle an OAuth callback.** SPA applications should also be prepared to handle it — even if `showSignIn` resolves with tokens directly in many cases, a redirect is required when social/IDP sign-in or email verification is involved.
+
+    A SPA can handle the OAuth callback using the built-in `authClient`:
+
+    ```javascript
+    // https://myapp.mycompany.com/login/callback?interaction_code=ABC&state=XYZ
+    if (signIn.authClient.isLoginRedirect()) {
+      await signIn.authClient.handleLoginRedirect();
+    }
+    ```
+  </Accordion>
+  <Accordion title="Social / IDP callback">
+    After signing in with a third-party identity provider, the user is redirected back to your `redirectUri`. If no further input is needed, this is an OAuth callback with `interaction_code`. If more input is required, an `error=interaction_required` parameter is present instead.
+
+    When `error=interaction_required` is received, render the widget again using the same configuration. The widget automatically continues the in-progress transaction.
+  </Accordion>
+  <Accordion title="Email verify callback">
+    If your sign-on policy uses Email Magic Link or OTP, users click a link in an email that redirects them to your email verify callback URI. The URL contains `state` and `otp` query parameters.
+
+    Render the widget again and pass the `otp` from the URL to the constructor:
+
+    ```javascript
+    var signIn = new OktaSignIn({
+      issuer: 'https://{yourOktaDomain}/oauth2/default',
+      clientId: '{{clientId of your OIDC app}}',
+      redirectUri: '{{redirectUri configured in OIDC app}}',
+      state: '{{state from URL}}',
+      otp: '{{otp from URL}}',
+    });
+    ```
+  </Accordion>
+</AccordionGroup>
+
+<Note>
+  Most redirect callbacks can only be handled once. After handling a callback, redirect the user to a well-known URL in your app to avoid errors on page reload.
+</Note>

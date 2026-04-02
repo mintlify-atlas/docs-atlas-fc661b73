@@ -1,0 +1,136 @@
+---
+title: 'Registration'
+description: 'Customize the self-service registration flow using the parseSchema, preSubmit, and postSubmit callbacks in the Okta Sign-In Widget.'
+keywords: ['registration', 'parseSchema', 'preSubmit', 'postSubmit', 'onFailure', 'self-service registration', 'custom fields']
+---
+
+The widget's `registration` configuration object lets you hook into the self-service registration flow at three points: schema parsing, pre-submission, and post-submission. Each hook receives an `onSuccess` and `onFailure` callback so you can either continue the flow or surface errors to the user.
+
+## Full configuration
+
+```javascript
+registration: {
+  parseSchema: (schema, onSuccess, onFailure) => {
+    onSuccess(schema);
+  },
+  preSubmit: (postData, onSuccess, onFailure) => {
+    onSuccess(postData);
+  },
+  postSubmit: (response, onSuccess, onFailure) => {
+    onSuccess(response);
+  }
+}
+```
+
+---
+
+## parseSchema
+
+Called before the registration form is rendered. Use this hook to modify the form schema — adding, removing, or reordering fields.
+
+The `schema` argument is an array of field descriptor objects. Call `onSuccess(schema)` with the modified array to render the form.
+
+```javascript
+parseSchema: (schema, onSuccess) => {
+  schema.push({
+    'name': 'userProfile.address',
+    'type': 'text',
+    'placeholder': 'Enter your street address',
+    'maxLength': 255,
+    'label-top': true,
+    'label': 'Street Address',
+    'required': true,
+  });
+  onSuccess(schema);
+}
+```
+
+<Tip>
+  Field names must use the `userProfile.` prefix to map correctly to Okta user profile attributes. For example, `userProfile.address` maps to the `address` attribute on the user profile.
+</Tip>
+
+---
+
+## preSubmit
+
+Called when the user submits the registration form, before the data is sent to Okta. Use this hook to transform or validate form values.
+
+The `postData` argument contains the form values. Call `onSuccess(postData)` with the (optionally modified) data to proceed with submission.
+
+```javascript
+preSubmit: (postData, onSuccess) => {
+  if (!postData.userProfile.email.includes('@acme.com')) {
+    postData.userProfile.email += '@acme.com';
+  }
+  onSuccess(postData);
+}
+```
+
+---
+
+## postSubmit
+
+Called after a successful registration API response, before the widget navigates to the next step. Use this hook to inspect the response or run side effects such as analytics tracking.
+
+```javascript
+postSubmit: (response, onSuccess) => {
+  console.log(response);
+  onSuccess(response);
+}
+```
+
+<Note>
+  You must call `onSuccess(response)` to allow the widget to continue. Failing to call it will leave the widget in a loading state.
+</Note>
+
+---
+
+## Error handling with onFailure
+
+All three callbacks receive an `onFailure` function as the third argument. Call it to surface an error to the user without submitting the form.
+
+<AccordionGroup>
+  <Accordion title="Default error (no error object)">
+    Call `onFailure()` with no arguments to display the widget's default error message.
+
+    ```javascript
+    onFailure();
+    ```
+  </Accordion>
+
+  <Accordion title="Form-level error">
+    Pass an object with `errorSummary` to display a custom message at the top of the form.
+
+    ```javascript
+    onFailure({
+      "errorSummary": "Custom form level error"
+    });
+    ```
+  </Accordion>
+
+  <Accordion title="Field-level error">
+    Pass an `errorCauses` array to display errors inline beneath a specific field. The `property` value must match the field's `name` in the schema.
+
+    ```javascript
+    onFailure({
+      "errorSummary": "API Error",
+      "errorCauses": [
+        {
+          "errorSummary": "Custom field level error",
+          "property": "userProfile.email",
+        }
+      ]
+    });
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Registration link
+
+To show a registration link on the sign-in form, use the `registration.click` option. This renders a "Sign up" link that triggers a custom action rather than the default flow.
+
+<Note>
+  See the [custom buttons](/customization/custom-buttons) guide for details on configuring `registration.click` and other custom link options.
+</Note>

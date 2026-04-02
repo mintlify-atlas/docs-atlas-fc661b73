@@ -1,0 +1,104 @@
+---
+title: 'Okta Identity Engine'
+description: 'Learn how the Okta Sign-In Widget integrates with OIE and how to configure the interaction code flow, engine selection, and flow bootstrapping.'
+keywords: ['OIE', 'Okta Identity Engine', 'interaction code flow', 'PKCE', 'useClassicEngine', 'flow']
+---
+
+The Okta [Identity Engine](https://developer.okta.com/docs/concepts/oie-intro/) (OIE) is a platform service that allows enterprises to build more flexible access experiences tailored to their organizational needs. The Sign-In Widget supports OIE across all usage scenarios.
+
+## Default behavior
+
+By default, the widget uses OIE with the **interaction code flow** for OIDC applications. No additional configuration is required to enable it.
+
+```javascript
+var signIn = new OktaSignIn({
+  issuer: 'https://{yourOktaDomain}/oauth2/default',
+  clientId: '{{clientId of your OIDC app}}',
+  redirectUri: '{{redirectUri configured in OIDC app}}',
+  // useClassicEngine defaults to false — OIE is used automatically
+});
+```
+
+<Note>
+  Unless otherwise noted, the widget assumes you are using Identity Engine. For Classic Engine usage, see the [Classic Engine guide](https://github.com/okta/okta-signin-widget/blob/master/docs/classic.md).
+</Note>
+
+## Interaction code flow
+
+The interaction code flow is the authorization mechanism that powers OIE. It is based on [PKCE](https://oauth.net/2/pkce/) (Proof Key for Code Exchange) and is required for all web applications using the embedded widget with OIE.
+
+<Steps>
+  <Step title="App initiates the flow">
+    Your application renders the Sign-In Widget with an OIDC configuration. For server-side web apps, a `codeChallenge` (PKCE) is passed from your backend.
+  </Step>
+  <Step title="User authenticates">
+    The widget guides the user through all required authentication steps defined by your org's sign-on policy.
+  </Step>
+  <Step title="Interaction code issued">
+    On successful authentication, the widget receives an interaction code from Okta and redirects the browser to your `redirectUri`.
+  </Step>
+  <Step title="App exchanges the code">
+    Your application receives the `interaction_code` query parameter on the callback URL and exchanges it for OAuth tokens using an SDK or direct API call.
+  </Step>
+</Steps>
+
+<Info>
+  PKCE is required for the interaction code flow in web applications. SPA applications automatically handle PKCE client-side via the built-in `authClient`.
+</Info>
+
+## Classic Engine option
+
+The `useClassicEngine` option (defaults to `false`) allows you to switch the widget back to the Classic Engine. This is not recommended for new integrations.
+
+```javascript
+var signIn = new OktaSignIn({
+  issuer: 'https://{yourOktaDomain}/oauth2/default',
+  clientId: '{{clientId of your OIDC app}}',
+  redirectUri: '{{redirectUri configured in OIDC app}}',
+  // Explicitly use Classic Engine (not recommended):
+  // useClassicEngine: true,
+});
+```
+
+<Warning>
+  Classic Engine support will be removed in a future version of the widget. If your org has been upgraded to Identity Engine, do not set `useClassicEngine: true`.
+</Warning>
+
+## Flow bootstrapping
+
+In addition to the default authentication flow, the widget supports several pre-defined flows. Use the `flow` option to bootstrap the widget into a specific entry point such as registration, password reset, or account unlock.
+
+<Tabs>
+  <Tab title="login">
+    ```javascript
+    // login.html
+    new OktaSignIn({ flow: 'login' });
+    ```
+    Starts the standard authentication flow.
+  </Tab>
+  <Tab title="signup">
+    ```javascript
+    // signup.html
+    new OktaSignIn({ flow: 'signup' });
+    ```
+    Starts the self-service registration flow.
+  </Tab>
+  <Tab title="resetPassword">
+    ```javascript
+    // reset_password.html
+    new OktaSignIn({ flow: 'resetPassword' });
+    ```
+    Starts the password reset flow.
+  </Tab>
+  <Tab title="unlockAccount">
+    ```javascript
+    // unlock_account.html
+    new OktaSignIn({ flow: 'unlockAccount' });
+    ```
+    Starts the account unlock flow.
+  </Tab>
+</Tabs>
+
+<Note>
+  A particular flow can only work if the org admin has configured the org to allow the required operations. For example, bootstrapping the widget with `flow: 'signup'` will result in an error if Profile Enrollment (user sign-up) is not enabled in the Okta Admin Console.
+</Note>

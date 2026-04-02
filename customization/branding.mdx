@@ -1,0 +1,67 @@
+---
+title: 'Branding'
+description: 'Customize the visual appearance of the Okta Sign-In Widget with your logo, brand name, and colors.'
+keywords: ['branding', 'logo', 'colors', 'CSS', 'Sass', 'customization']
+---
+
+You can tailor the Sign-In Widget to match your product's look and feel using a set of configuration options. For deeper visual changes, the widget's Sass source files are available for direct modification.
+
+## Logo
+
+Use the `logo` option to display your company logo at the top of the widget. You can reference a path on the same origin or provide a full URL.
+
+```javascript
+// Hosted on the same origin
+logo: '/img/logo.png'
+
+// Full URL
+logo: 'https://acme.com/img/logo.png'
+```
+
+### Logo alt text
+
+Set `logoText` to provide the `alt` attribute for the logo image. The text is only visible when the image fails to load.
+
+```javascript
+logoText: 'Acme Corp logo'
+```
+
+## Brand name
+
+The `brandName` option inserts your company or product name into widget messages. For example, setting `brandName` changes "Reset your password" to "Reset your Spaghetti Inc. password".
+
+```javascript
+brandName: 'Spaghetti Inc.'
+```
+
+<Note>
+  If `brandName` is not set, the widget falls back to generic message copy. You can further customize any message text using the [i18n option](/customization/localization#i18n-overrides).
+</Note>
+
+## Colors
+
+### colors.brand
+
+Sets the background color of the primary call-to-action button. The value must be a hex color code.
+
+```javascript
+colors: {
+  brand: '#008000'
+}
+```
+
+<Tip>
+  Use your brand's primary color here to ensure the sign-in button is immediately recognizable to your users.
+</Tip>
+
+## Advanced CSS customization
+
+For changes beyond what the configuration options support — typography, spacing, layout, input styles — modify the widget's Sass source files directly.
+
+The Sass source lives in the [`assets/sass/`](https://github.com/okta/okta-signin-widget/tree/master/assets/sass) directory of the widget repository. After making changes, rebuild the widget to generate updated CSS output.
+
+<Tip>
+  Before rebuilding, review the existing Sass variable definitions in `assets/sass/` to find the quickest override point. Many visual properties are already exposed as variables, so you may not need to write new rules.
+</Tip>
+
+Refer to the [build instructions](https://github.com/okta/okta-signin-widget#building-the-widget) in the widget repository for the full build workflow.

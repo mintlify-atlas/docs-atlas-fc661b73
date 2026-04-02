@@ -1,0 +1,139 @@
+---
+title: 'Migrating from Classic to OIE'
+description: 'How to migrate your Okta Sign-In Widget integration from the Classic Engine to the Identity Engine (OIE), including configuration changes and API differences.'
+keywords: ['okta', 'sign-in widget', 'classic engine', 'identity engine', 'OIE', 'migration', 'interaction code']
+---
+
+Okta's **Identity Engine** (OIE) replaces the Classic Engine with a more flexible, policy-driven authentication platform. The Okta Sign-In Widget v7 uses the Identity Engine by default. This guide explains the differences between the two engines and walks through the steps to complete your migration.
+
+<Warning>
+  Classic Engine support is available in v7 via the `useClassicEngine: true` option, but this option **will be removed in a future major version**. Plan your migration before that release.
+</Warning>
+
+## What is the Classic Engine?
+
+The Classic Engine is the original authentication backend for Okta. It powers sign-in flows through the [Authn API](https://developer.okta.com/docs/reference/api/authn/) and has been the default engine for all widget versions prior to v7.
+
+## What is the Identity Engine?
+
+The Identity Engine (OIE) is a platform service that allows enterprises to build flexible, policy-driven authentication experiences. It uses the [IDX API](https://developer.okta.com/docs/reference/api/idx/) and the [interaction code flow](https://developer.okta.com/docs/concepts/interaction-code/) for OIDC applications.
+
+## Key differences
+
+| | Classic Engine | Identity Engine |
+|---|---|---|
+| **Authentication API** | Authn API | IDX API |
+| **OIDC flow** | Implicit or authorization code | Interaction code (PKCE required) |
+| **MFA policies** | Fixed MFA factors per policy | Flexible authenticator enrollment policies |
+| **Widget config** | `baseUrl` only required | `issuer`, `clientId`, `redirectUri` required |
+| **Token handling** | `showSignInToGetTokens` or redirect | `showSignIn`, `showSignInToGetTokens`, or `showSignInAndRedirect` |
+
+## The `useClassicEngine` option
+
+If you need a temporary bridge while planning your migration, set `useClassicEngine: true` in your widget configuration. This keeps the Classic Engine active in v7:
+
+```javascript
+var signIn = new OktaSignIn({
+  useClassicEngine: true, // temporary — will be removed in a future version
+  baseUrl: 'https://{yourOktaDomain}',
+});
+```
+
+<Note>
+  Remove this option as soon as your org is upgraded to the Identity Engine. Do not treat `useClassicEngine` as a permanent solution.
+</Note>
+
+## Migrating to the Identity Engine
+
+<Steps>
+  <Step title="Upgrade your Okta org to Identity Engine">
+    Your Okta organization must be enabled for the Identity Engine before the widget can use it. Contact your Okta account team or check the Okta Admin Console under **Settings > Account** to confirm your org type.
+
+    For detailed org upgrade steps, see Okta's official [Migrate to Identity Engine](https://developer.okta.com/docs/guides/migrate-to-oie/) guide.
+  </Step>
+
+  <Step title="Remove `useClassicEngine: true`">
+    Once your org is upgraded, remove the `useClassicEngine` option from your widget configuration. The Identity Engine is the default in v7 and no opt-in flag is needed.
+
+    ```javascript
+    var signIn = new OktaSignIn({
+      useClassicEngine: true, // [!code --]
+      baseUrl: 'https://{yourOktaDomain}',
+    });
+    ```
+  </Step>
+
+  <Step title="Add required OIE configuration">
+    The Identity Engine requires `issuer`, `clientId`, and `redirectUri` in your widget config. These map to your OIDC application settings in the Okta Admin Console.
+
+    ```javascript
+    var signIn = new OktaSignIn({
+      issuer: 'https://{yourOktaDomain}/oauth2/default',
+      clientId: '{clientId}',
+      redirectUri: '{https://yourapp.example.com/login/callback}',
+    });
+    ```
+
+    <Info>
+      The `issuer` should be the full URI of your authorization server, not just the server ID.
+    </Info>
+  </Step>
+
+  <Step title="Update sign-in method calls">
+    Replace `renderEl` and `showSignInToGetTokens` (when used with redirect logic) with the appropriate OIE methods:
+
+    | Old method | Replacement |
+    |---|---|
+    | `renderEl` with OIDC options | `showSignIn` (returns tokens via Promise) |
+    | `showSignInToGetTokens` | `showSignIn` or `showSignInToGetTokens` (unchanged API) |
+    | `renderEl` with redirect | `showSignInAndRedirect` |
+
+    ```javascript
+    // Before — Classic Engine with renderEl
+    signIn.renderEl(
+      { el: '#sign-in-widget' },
+      function success(res) {
+        if (res.status === 'SUCCESS') {
+          res.session.setCookieAndRedirect(redirectUrl);
+        }
+      },
+      function error(err) { console.error(err); }
+    );
+
+    // After — OIE with showSignIn
+    signIn.showSignIn({ el: '#sign-in-widget' })
+      .then(function(tokens) {
+        signIn.authClient.handleLoginRedirect(tokens);
+      })
+      .catch(function(err) { console.error(err); });
+    ```
+  </Step>
+
+  <Step title="Handle redirect callbacks">
+    With the interaction code flow, Okta redirects back to your `redirectUri` after authentication. Your application must detect and handle this callback to complete the flow.
+
+    ```javascript
+    // On app load, check for an OAuth callback before rendering the widget
+    if (signIn.authClient.isLoginRedirect()) {
+      signIn.authClient.handleLoginRedirect()
+        .then(function() {
+          // Redirect handled — navigate to the protected page
+        });
+    } else {
+      // Not a callback — render the sign-in widget normally
+      signIn.showSignInAndRedirect({ el: '#sign-in-widget' });
+    }
+    ```
+
+    <Warning>
+      Always check `isLoginRedirect()` before calling `showSignInAndRedirect`. Skipping this check causes a redirect loop.
+    </Warning>
+  </Step>
+</Steps>
+
+## Further reading
+
+- [Okta Identity Engine overview](https://developer.okta.com/docs/concepts/oie-intro/)
+- [Migrate to OIE — official guide](https://developer.okta.com/docs/guides/migrate-to-oie/)
+- [Interaction code flow](https://developer.okta.com/docs/concepts/interaction-code/)
+- [Classic Engine reference](https://github.com/okta/okta-signin-widget/blob/master/docs/classic.md)

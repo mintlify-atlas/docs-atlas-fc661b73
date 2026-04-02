@@ -1,0 +1,459 @@
+---
+title: 'Brand and assets'
+description: 'Branding, localization, help links, and asset configuration for the Okta Sign-In Widget.'
+keywords: ['okta', 'sign-in widget', 'branding', 'localization', 'i18n', 'logo', 'language']
+---
+
+Customize the widget's visual appearance, language, text strings, help links, and asset hosting.
+
+---
+
+## Branding
+
+<ParamField body="logo" type="string">
+  Path or URL to a logo image displayed at the top of the widget.
+
+  ```javascript
+  // Hosted on the same origin
+  logo: '/img/logo.png'
+
+  // Full URL
+  logo: 'https://acme.com/img/logo.png'
+  ```
+</ParamField>
+
+<ParamField body="logoText" type="string">
+  Alt text for the logo image. This text is only visible when the logo image fails to load.
+
+  ```javascript
+  logoText: 'Acme Inc.'
+  ```
+</ParamField>
+
+<ParamField body="brandName" type="string">
+  The brand or company name used in widget messages (for example, "Reset your **Acme** password"). If not set, a generic message is rendered (for example, "Reset your password").
+
+  ```javascript
+  brandName: 'Acme Inc.'
+  ```
+</ParamField>
+
+<ParamField body="colors" type="object">
+  Visual color customizations for the widget.
+
+  <Expandable title="properties">
+    <ParamField body="colors.brand" type="string">
+      Hex color applied as the background of the primary CTA button. Must be a valid hex color code.
+
+      ```javascript
+      colors: {
+        brand: '#008000'
+      }
+      ```
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+---
+
+## Localization
+
+<ParamField body="language" type="string | function" default="browser preference or 'en'">
+  Sets the display language of the widget. If not specified, the widget selects a language based on the user's browser preferences, falling back to `en` if the browser language is not supported.
+
+  <Tabs>
+    <Tab title="String">
+      ```javascript
+      language: 'ja'
+      ```
+    </Tab>
+    <Tab title="Function">
+      ```javascript
+      language: (supportedLanguages, userLanguages) => {
+        // supportedLanguages: array of supported language codes, e.g. ['cs', 'da', ...]
+        // userLanguages: array of language codes from the user's browser preferences
+        return supportedLanguages[0];
+      }
+      ```
+    </Tab>
+  </Tabs>
+
+  <AccordionGroup>
+    <Accordion title="Supported languages">
+      | Code | Language |
+      |------|----------|
+      | `cs` | Czech |
+      | `da` | Danish |
+      | `de` | German |
+      | `el` | Greek |
+      | `en` | English |
+      | `es` | Spanish |
+      | `eu` | Basque |
+      | `fi` | Finnish |
+      | `fr` | French |
+      | `ht` | Haitian Creole |
+      | `hu` | Hungarian |
+      | `id` | Indonesian |
+      | `it` | Italian |
+      | `ja` | Japanese |
+      | `ko` | Korean |
+      | `ms` | Malaysian |
+      | `nb` | Norwegian |
+      | `nl-NL` | Dutch |
+      | `pl` | Polish |
+      | `pt-BR` | Portuguese (Brazil) |
+      | `ro` | Romanian |
+      | `ru` | Russian |
+      | `sv` | Swedish |
+      | `th` | Thai |
+      | `tr` | Turkish |
+      | `uk` | Ukrainian |
+      | `zh-CN` | Chinese (PRC) |
+      | `zh-TW` | Chinese (Taiwan) |
+
+      Use [`assets.languages`](#assetslanguages) to extend this list with custom language files.
+    </Accordion>
+  </AccordionGroup>
+</ParamField>
+
+<ParamField body="defaultCountryCode" type="string" default="'US'">
+  Default country code for phone number input fields. Sets the country calling code prefix displayed by default.
+</ParamField>
+
+<ParamField body="i18n" type="object">
+  Override any text string rendered by the widget. The object maps language codes to key-value pairs of property names and replacement strings.
+
+  Property keys come from the widget's [login.properties](https://github.com/okta/okta-signin-widget/blob/master/packages/%40okta/i18n/src/properties/login.properties) and [country.properties](https://github.com/okta/okta-signin-widget/blob/master/packages/%40okta/i18n/src/properties/country.properties) files. Country property keys must be prefixed with `country.`.
+
+  ```javascript
+  i18n: {
+    // Override English strings
+    'en': {
+      'primaryauth.title': 'Sign in to Acme',
+      'primaryauth.username.placeholder': 'Your Acme Username',
+      // Country property keys must be prefixed with 'country.'
+      'country.AF': 'Afghanistan, edited',
+      'country.AL': 'Albania, edited',
+    },
+    // Override Japanese strings
+    'ja': {
+      'primaryauth.title': 'ACMEにサインイン',
+      'primaryauth.username.placeholder': 'ACMEのユーザー名',
+    },
+  }
+  ```
+</ParamField>
+
+---
+
+## Assets
+
+<ParamField body="assets" type="object">
+  Configuration for how the widget loads language and asset files.
+
+  <Expandable title="properties">
+    <ParamField body="assets.baseUrl" type="string">
+      Base URL from which the widget loads language files. By default, the widget is packaged with English only and loads other languages on demand from the Okta CDN.
+
+      Set this option if you want to serve language files from your own servers.
+
+      ```javascript
+      // Path on the current domain
+      assets: {
+        baseUrl: '/path/to/dist'
+      }
+
+      // Full URL
+      assets: {
+        baseUrl: 'https://acme.com/assets/dist'
+      }
+      ```
+
+      <Note>
+        Language JSON files are located in the `dist/labels/json` folder of the [published npm package](https://www.npmjs.com/package/@okta/okta-signin-widget).
+      </Note>
+    </ParamField>
+
+    <ParamField body="assets.languages" type="string[]">
+      A custom list of language codes hosted and accessible at `{assets.baseUrl}/labels/json/`. This option replaces the default list of supported languages.
+
+      If the requested language is not in this list (whether set explicitly via `language` or detected from the browser), the widget falls back to `en`.
+    </ParamField>
+
+    <ParamField body="assets.rewrite" type="function">
+      A function to rewrite asset paths before they are requested. Use this for cache busting or when you host assets at custom paths or filenames.
+
+      The function receives `assetPath` (relative to `baseUrl`) and must return the rewritten path.
+
+      ```javascript
+      assets: {
+        baseUrl: '/path/to/dist',
+        rewrite: (assetPath) => {
+          // assetPath example: '/labels/json/login_ja.json'
+          return someCacheBust(assetPath);
+        }
+      }
+      ```
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+---
+
+## Help links
+
+<ParamField body="helpLinks" type="object">
+  Override the help link URLs displayed on the Primary Auth page.
+
+  ```javascript
+  helpLinks: {
+    help: 'https://acme.com/help',
+    forgotPassword: 'https://acme.com/forgot-password',
+    unlock: 'https://acme.com/unlock-account',
+    custom: [
+      {
+        text: 'What is Okta?',
+        href: 'https://acme.com/what-is-okta'
+      },
+      {
+        text: 'Acme Portal',
+        href: 'https://acme.com',
+        target: '_blank'
+      }
+    ],
+    gracePeriodRequiredSoon: {
+      text: 'Learn more about Authenticator Enrollment Policy Grace Period',
+      href: 'https://acme.com/authenticator-enrollment-policy-grace-period'
+    }
+  }
+  ```
+
+  <Expandable title="properties">
+    <ParamField body="helpLinks.help" type="string">
+      Custom `href` for the "Help" link.
+    </ParamField>
+
+    <ParamField body="helpLinks.forgotPassword" type="string">
+      Custom `href` for the "Forgot Password" link.
+    </ParamField>
+
+    <ParamField body="helpLinks.unlock" type="string">
+      Custom `href` for the "Unlock Account" link. This link only displays when `features.selfServiceUnlock` is `true` and self-service unlock is enabled in your org settings.
+    </ParamField>
+
+    <ParamField body="helpLinks.custom" type="object[]">
+      An array of custom link objects added after the "Help" link. Each object must have `text` and `href` properties; `target` is optional.
+
+      ```javascript
+      custom: [
+        { text: 'Custom Link', href: 'https://acme.com/custom' },
+        { text: 'Opens in new tab', href: 'https://acme.com', target: '_blank' }
+      ]
+      ```
+    </ParamField>
+
+    <ParamField body="helpLinks.gracePeriodRequiredSoon" type="object">
+      A custom link object `{ text, href }` added under the "Required soon" title.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+---
+
+## Registration callbacks
+
+<ParamField body="registration" type="object">
+  Callback functions invoked at specific points during the registration flow. Use these to customize the registration form, modify submitted data, or respond to a successful registration.
+
+  ```javascript
+  registration: {
+    parseSchema: (schema, onSuccess, onFailure) => {
+      // Modify schema before form renders
+      onSuccess(schema);
+    },
+    preSubmit: (postData, onSuccess, onFailure) => {
+      // Modify POST data before submission
+      onSuccess(postData);
+    },
+    postSubmit: (response, onSuccess, onFailure) => {
+      // Handle successful registration
+      onSuccess(response);
+    },
+    click: () => {
+      // Called when the registration link is clicked
+      window.location.href = 'https://acme.com/sign-up';
+    }
+  }
+  ```
+
+  <Expandable title="properties">
+    <ParamField body="registration.parseSchema" type="function">
+      Called with the JSON schema returned from the Okta registration API. Use this to add, remove, or modify form fields before the form renders.
+
+      ```javascript
+      parseSchema: (schema, onSuccess) => {
+        schema.push({
+          'name': 'userProfile.address',
+          'type': 'text',
+          'placeholder': 'Enter your street address',
+          'maxLength': 255,
+          'label': 'Street Address',
+          'required': true,
+        });
+        onSuccess(schema);
+      }
+      ```
+    </ParamField>
+
+    <ParamField body="registration.preSubmit" type="function">
+      Called with the POST data before it is sent to the Okta registration API. Use this to modify request parameters.
+
+      ```javascript
+      preSubmit: (postData, onSuccess, onFailure) => {
+        if (!postData.userProfile.email.includes('@acme.com')) {
+          postData.userProfile.email += '@acme.com';
+        }
+        onSuccess(postData);
+      }
+      ```
+
+      Call `onFailure(error)` to display an error on the form. Pass no argument for a generic form-level error, an object with `errorSummary` for a form-level message, or add `errorCauses` for field-level errors.
+    </ParamField>
+
+    <ParamField body="registration.postSubmit" type="function">
+      Called after a successful registration API response. Use this to inspect the response or add post-registration logic.
+
+      ```javascript
+      postSubmit: (response, onSuccess) => {
+        console.log(response);
+        onSuccess(response);
+      }
+      ```
+    </ParamField>
+
+    <ParamField body="registration.click" type="function">
+      Called when the registration link on the Primary Auth page is clicked.
+
+      ```javascript
+      click: () => {
+        window.location.href = 'https://acme.com/sign-up';
+      }
+      ```
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+---
+
+## Custom buttons
+
+<ParamField body="customButtons" type="object[]">
+  Custom buttons added below the login form on the Primary Auth page. Use the `i18n` option to localize button text.
+
+  ```javascript
+  customButtons: [{
+    title: 'Sign in with Magic Link',
+    className: 'btn-customAuth',
+    click: () => {
+      window.location.href = 'https://www.example.com';
+    }
+  }]
+  ```
+
+  For localized button text:
+
+  ```javascript
+  i18n: {
+    en: {
+      'customButton.title': 'Sign in with Magic Link',
+    },
+  },
+  customButtons: [{
+    i18nKey: 'customButton.title',
+    className: 'btn-customAuth',
+    click: () => {
+      window.location.href = 'https://www.example.com';
+    }
+  }]
+  ```
+
+  <Expandable title="properties">
+    <ParamField body="customButtons[].title" type="string">
+      Button label text. Set either `title` or `i18nKey`, not both.
+    </ParamField>
+
+    <ParamField body="customButtons[].i18nKey" type="string">
+      A translation key defined in `i18n` config. Set either `title` or `i18nKey`, not both.
+    </ParamField>
+
+    <ParamField body="customButtons[].className" type="string">
+      Optional CSS class name added to the button element.
+    </ParamField>
+
+    <ParamField body="customButtons[].click" type="function">
+      Function called when the button is clicked.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+---
+
+## Lifecycle hooks
+
+<ParamField body="hooks" type="object">
+  Asynchronous callbacks invoked before or after specific views are rendered. Hooks block normal execution until the returned `Promise` resolves, making them suitable for instrumentation, logging, or additional user input.
+
+  Hooks can also be registered at runtime using the [`before`](/api/methods#before) and [`after`](/api/methods#after) methods.
+
+  ```javascript
+  hooks: {
+    'identify': {
+      after: [
+        async function afterIdentify() {
+          // custom logic after the identify view renders
+        }
+      ]
+    },
+    'success-redirect': {
+      before: [
+        async function beforeSuccessRedirect() {
+          // custom logic before the success redirect
+        }
+      ]
+    }
+  }
+  ```
+
+  The full list of available view names is in [RemediationConstants.js](https://github.com/okta/okta-signin-widget/blob/master/src/v2/ion/RemediationConstants.js).
+</ParamField>
+
+---
+
+## CAPTCHA
+
+<ParamField body="hcaptcha" type="object">
+  Configuration for customizing the hCaptcha script URI. Use this when your org requires a specific hCaptcha endpoint, such as a regional host.
+
+  ```javascript
+  hcaptcha: {
+    scriptSource: 'https://cn1.hcaptcha.com/1/api.js',
+    scriptParams: {
+      apihost: 'https://cn1.hcaptcha.com',
+      endpoint: 'https://cn1.hcaptcha.com',
+      assethost: 'https://assets-cn1.hcaptcha.com',
+      imghost: 'https://imgs-cn1.hcaptcha.com',
+      reportapi: 'https://reportapi-cn1.hcaptcha.com',
+    }
+  }
+  ```
+</ParamField>
+
+<ParamField body="recaptcha" type="object">
+  Configuration for customizing the reCAPTCHA script URI.
+
+  ```javascript
+  recaptcha: {
+    scriptSource: 'https://recaptcha.net/recaptcha/api.js'
+  }
+  ```
+</ParamField>

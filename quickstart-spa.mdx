@@ -1,0 +1,158 @@
+---
+title: "SPA quickstart"
+description: "Embed the Okta Sign-In Widget in a Single Page Application and receive OAuth tokens without a full-page redirect."
+---
+
+A Single Page Application (SPA) runs entirely in the browser. The widget can complete authentication client-side and return tokens directly to your app — no server round-trip required for most sign-on policies.
+
+This quickstart covers the embedded widget approach. If your sign-on policy includes social/IDP login or email verification, your app will also need to handle redirect callbacks. Both cases are covered below.
+
+## Prerequisites
+
+- An Okta org on [Identity Engine](https://developer.okta.com/docs/guides/oie-intro/). Sign up at [developer.okta.com](https://developer.okta.com) if you don't have one.
+- An OIDC app configured in the Okta Admin Console with:
+  - **Application type**: Single-Page Application
+  - **Grant type**: Authorization Code with PKCE
+  - **Sign-in redirect URI** matching the `redirectUri` you will use (e.g., `http://localhost:3000/login/callback`)
+  - **Trusted Origins** or CORS configured for your app's origin
+
+## Steps
+
+<Steps>
+  <Step title="Install the widget">
+    Add the widget to your project using npm, yarn, or the Okta CDN.
+
+    <CodeGroup>
+
+    ```bash npm
+    npm install @okta/okta-signin-widget
+    ```
+
+    ```bash yarn
+    yarn add @okta/okta-signin-widget
+    ```
+
+    ```html CDN
+    <!-- Latest CDN production JavaScript and CSS -->
+    <script
+      src="https://global.oktacdn.com/okta-signin-widget/7.44.1/js/okta-sign-in.min.js"
+      type="text/javascript"
+      integrity="sha384-GwQd4PhvKBkqNdMot3SLbL9Tai8+4vKODndUyU21AzBbvRLvH3yFlTSUagEomTJo"
+      crossorigin="anonymous">
+    </script>
+    <link
+      href="https://global.oktacdn.com/okta-signin-widget/7.44.1/css/okta-sign-in.min.css"
+      type="text/css"
+      rel="stylesheet"
+      integrity="sha384-Q8YNAEc6nfN33qNpPh3+oYA8H9UumofLRDCLUdO4mGqrwT+DbffCWNZhITd0sZ2V"
+      crossorigin="anonymous" />
+    ```
+
+    </CodeGroup>
+
+    When using npm or yarn, import the widget and its CSS in your application code:
+
+    ```javascript
+    import OktaSignIn from '@okta/okta-signin-widget';
+    import '@okta/okta-signin-widget/css/okta-sign-in.min.css';
+    ```
+
+    <Note>
+      If you are using TypeScript, enable `allowSyntheticDefaultImports` in your `tsconfig.json` to support the default import syntax above.
+    </Note>
+  </Step>
+
+  <Step title="Add a container element">
+    Add an empty element to your HTML where the widget will render. The widget targets this element by its `id`.
+
+    ```html
+    <!DOCTYPE html>
+    <html lang="en">
+      <head>
+        <meta charset="UTF-8" />
+        <title>Sign In</title>
+      </head>
+      <body>
+        <div id="osw-container"></div>
+
+        <!-- If using CDN, include widget scripts and CSS here -->
+      </body>
+    </html>
+    ```
+  </Step>
+
+  <Step title="Initialize the widget">
+    Create a new `OktaSignIn` instance with your OIDC configuration. Replace the placeholder values with your actual Okta domain, client ID, and redirect URI from the Admin Console.
+
+    ```javascript
+    var signIn = new OktaSignIn({
+      issuer: 'https://{yourOktaDomain}/oauth2/default',
+      clientId: '{clientId of your OIDC app}',
+      redirectUri: '{redirectUri configured in OIDC app}',
+    });
+    ```
+
+    The `issuer` points to the authorization server that will issue tokens. The `default` custom authorization server is appropriate for most applications. You can find your Okta domain in the Admin Console under **Settings > Account**.
+  </Step>
+
+  <Step title="Render the widget and handle tokens">
+    Call `showSignIn` with the container element selector. On success, the returned promise resolves with an object containing the user's tokens. Pass those tokens to `authClient.handleLoginRedirect` to complete the session.
+
+    ```javascript
+    signIn.showSignIn({
+      el: '#osw-container'
+    }).then(function(res) {
+      // res.tokens contains accessToken, idToken, and refreshToken
+      signIn.authClient.handleLoginRedirect(res.tokens);
+    }).catch(function(error) {
+      // This function is called for unrecoverable errors only.
+      // Known error codes: CONFIG_ERROR, UNSUPPORTED_BROWSER_ERROR
+      console.error('Sign-in error:', error);
+    });
+    ```
+
+    <Note>
+      `showSignIn` resolves directly with tokens when no redirect is required. If the sign-on policy triggers a redirect (for example, when using a social/IDP provider), the promise will not resolve — the browser will navigate away instead. You must handle the OAuth callback to complete the flow in that case. See the next step.
+    </Note>
+  </Step>
+
+  <Step title="Handle the OAuth callback">
+    When authentication involves a redirect — including social login, email magic link, or interaction code flows — Okta redirects back to your `redirectUri` with an `interaction_code` query parameter. Your app must detect this and complete the token exchange.
+
+    On the page loaded at your `redirectUri`, check for the redirect and call `handleLoginRedirect` without arguments. The `authClient` will read the URL parameters automatically:
+
+    ```javascript
+    // Rendered at your redirectUri, e.g. /login/callback
+    if (signIn.authClient.isLoginRedirect()) {
+      signIn.authClient.handleLoginRedirect().then(function() {
+        // Redirect the user to the originally requested page
+        window.location.replace('/');
+      });
+    }
+    ```
+
+    <Tip>
+      If you are using a framework SDK such as `okta-react`, `okta-angular`, or `okta-vue`, the callback handling is built in. You do not need to call `handleLoginRedirect` manually.
+    </Tip>
+  </Step>
+</Steps>
+
+## `showSignIn` vs `showSignInAndRedirect`
+
+| Method | Best for | Token delivery |
+|--------|----------|----------------|
+| `showSignIn` | SPA applications | Tokens returned via resolved promise (no redirect needed in most cases) |
+| `showSignInAndRedirect` | Server-side web apps | Always redirects; tokens received server-side at `redirectUri` |
+
+SPAs should use `showSignIn`. The browser only redirects if the sign-on policy requires it (e.g., social login). Server-side web apps must use `showSignInAndRedirect` because tokens cannot be received client-side. See the [web app quickstart](/quickstart-web) for that flow.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="API reference" icon="code" href="/api/okta-sign-in">
+    Full reference for the `OktaSignIn` constructor, all methods, events, and configuration options.
+  </Card>
+  <Card title="Customization" icon="palette" href="/customization/branding">
+    Apply your logo, brand colors, and custom i18n strings to the widget UI.
+  </Card>
+</CardGroup>

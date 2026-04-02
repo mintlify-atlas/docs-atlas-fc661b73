@@ -1,0 +1,93 @@
+---
+title: "Okta-hosted sign-in page"
+description: "Use Okta's hosted sign-in page — either the default org page or a fully customizable page under your own domain."
+---
+
+The simplest way to add authentication to your application is to use an Okta-hosted sign-in page. Okta manages the widget for you, so no widget code is required in your application. There are two variants: the **default** hosted page and the **customizable** hosted page.
+
+<Columns cols={2}>
+  <Card title="Default hosted page" icon="globe">
+    Available immediately at your org URL. Supports SSO sessions and OIDC redirect flows with no configuration needed.
+  </Card>
+  <Card title="Customizable hosted page" icon="paintbrush">
+    Served from your own custom domain. Allows full template customization with your branding and layout.
+  </Card>
+</Columns>
+
+## Default hosted sign-in page
+
+Okta provides a sign-in page at your organization's Okta URL (for example, `https://yourcompany.okta.com`). This page:
+
+- Starts an Okta SSO (Single Sign-On) session for the user
+- Sets the Okta session cookie in the browser
+- By default, redirects the user to the Okta user dashboard after sign-in
+- Can authenticate users into OIDC applications using the redirect flow
+
+**No widget code is required in your application.** Your app redirects the user to the Okta-hosted page to perform the authentication flow, and Okta redirects the user back to your app's callback URI when complete.
+
+### How the redirect flow works
+
+<Steps>
+  <Step title="User visits a protected resource">
+    Your application detects that the user is unauthenticated and constructs an authorization redirect URL.
+  </Step>
+  <Step title="App redirects to Okta">
+    The browser is sent to the Okta-hosted sign-in page with the authorization request parameters.
+  </Step>
+  <Step title="User signs in">
+    Okta presents the sign-in widget and the user completes authentication. An SSO session is created and the session cookie is set.
+  </Step>
+  <Step title="Okta redirects back to your app">
+    On success, Okta redirects to your app's `redirectUri` with an authorization code (or interaction code) in the query string. Your app exchanges this for tokens.
+  </Step>
+</Steps>
+
+<Note>
+  Okta provides SDKs in many languages to help construct the redirect URL and handle the login callback. See the [embedded widget guide](/guides/embedded-widget) if you need more control over the sign-in experience.
+</Note>
+
+## Customizable hosted sign-in page
+
+Okta also supports a hosted sign-in page served under a **custom domain** — a subdomain of your company's top-level domain (for example, `signin.yourcompany.com`). This gives you far more control over the page's appearance and behavior while keeping Okta as the host.
+
+### Setting up a custom domain
+
+<Steps>
+  <Step title="Configure a custom domain in Okta">
+    In the Okta Admin Console, navigate to **Customizations > Domain Name** and follow the steps to verify and configure your custom domain.
+  </Step>
+  <Step title="Customize the sign-in page template">
+    Once a custom domain is active, go to **Customizations > Sign-in page** to edit the HTML template. You can add your own CSS, JavaScript, images, and layout changes.
+  </Step>
+  <Step title="Use the same redirect flow in your app">
+    Your app continues to use the same hosted redirect flow — just pointing to your custom domain instead of the default Okta URL.
+  </Step>
+</Steps>
+
+### The `oktaData` configuration object
+
+When Okta renders the customizable hosted page, it injects a configuration object called `oktaData` into the page. This object contains all required values and feature flags that the widget needs to initialize correctly.
+
+```javascript
+// oktaData is automatically available on the page
+var config = OktaUtil.getSignInWidgetConfig();
+
+var signIn = new OktaSignIn(config);
+signIn.renderEl(
+  { el: '#sign-in-widget' },
+  function success(res) { },
+  function error(err) { }
+);
+```
+
+<Warning>
+  The `oktaData` configuration object contains required values populated by Okta. If you modify this object or pass custom configuration, take care not to overwrite or remove any required values. Doing so can break authentication flows.
+</Warning>
+
+## How your app sees both modes
+
+From your application's perspective, both the default and customizable hosted pages behave identically. Both use the same [hosted redirect flow](https://developer.okta.com/docs/concepts/okta-hosted-flows/): your app redirects to the sign-in page, and Okta redirects back to your `redirectUri` after authentication. You can use the same callback-handling logic regardless of which hosted mode you use.
+
+<Tip>
+  If you need full access to the widget's configuration API, custom hooks, or want to avoid the redirect round-trip for SPA applications, use the [embedded widget](/guides/embedded-widget) instead.
+</Tip>

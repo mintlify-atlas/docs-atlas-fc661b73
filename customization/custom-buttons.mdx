@@ -1,0 +1,122 @@
+---
+title: 'Custom buttons and links'
+description: 'Add custom buttons, help links, and a registration link to the Okta Sign-In Widget primary auth page.'
+keywords: ['custom buttons', 'help links', 'registration', 'primary auth', 'customization']
+---
+
+You can extend the primary auth page of the Sign-In Widget with custom buttons, modified help links, and a sign-up link — without rebuilding the widget.
+
+## Custom buttons
+
+The `customButtons` option adds one or more buttons below the login form on the primary auth page. Each button requires either a `title` or an `i18nKey` for its label, and a `click` handler.
+
+### Basic example
+
+```javascript
+customButtons: [{
+  title: 'Click Me',
+  className: 'btn-customAuth',
+  click: () => {
+    window.location.href = 'https://www.example.com';
+  }
+}]
+```
+
+### Localized button title
+
+Use `i18nKey` together with the `i18n` config option to display translated button text.
+
+```javascript
+i18n: {
+  en: {
+    'customButton.title': 'Custom Button Title',
+  },
+},
+customButtons: [{
+  i18nKey: 'customButton.title',
+  className: 'btn-customAuth',
+  click: () => {
+    window.location.href = 'https://www.example.com';
+  }
+}]
+```
+
+<Note>
+  To change the divider text that appears above the custom buttons section, use the `i18n` config option to override the relevant key in `login.properties`.
+</Note>
+
+### Options
+
+<ParamField body="title" type="string">
+  Button label text. Set either `title` or `i18nKey`, not both.
+</ParamField>
+
+<ParamField body="i18nKey" type="string">
+  A key from the `i18n` configuration object. The widget resolves this key to the localized string for the active language. Set either `i18nKey` or `title`, not both.
+</ParamField>
+
+<ParamField body="className" type="string">
+  CSS class name added to the button element. Use this to apply custom styles.
+</ParamField>
+
+<ParamField body="click" type="function" required>
+  Callback invoked when the button is clicked.
+</ParamField>
+
+## Help links
+
+Use the `helpLinks` option to override the URLs of the built-in help links on the primary auth page, or add your own custom links.
+
+```javascript
+helpLinks: {
+  help: 'https://acme.com/help',
+  forgotPassword: 'https://acme.com/forgot-password',
+  unlock: 'https://acme.com/unlock-account',
+  custom: [
+    { text: 'What is Okta?', href: 'https://acme.com/what-is-okta' },
+    { text: 'Acme Portal', href: 'https://acme.com', target: '_blank' }
+  ]
+}
+```
+
+### Help link options
+
+<ParamField body="helpLinks.help" type="string">
+  Custom URL for the "Help" link.
+</ParamField>
+
+<ParamField body="helpLinks.forgotPassword" type="string">
+  Custom URL for the "Forgot Password" link.
+</ParamField>
+
+<ParamField body="helpLinks.unlock" type="string">
+  Custom URL for the "Unlock Account" link. This link only appears when `features.selfServiceUnlock` is `true` and self-service unlock is enabled in your Okta admin settings.
+</ParamField>
+
+<ParamField body="helpLinks.custom" type="object[]">
+  Array of additional link objects to display after the "Help" link. Each object accepts `text` (string), `href` (string), and an optional `target` (string, e.g. `'_blank'`).
+</ParamField>
+
+### Back to sign in link
+
+Override the URL of the "Back to sign in" link shown during multi-step flows. If not set, the widget navigates back to the primary auth view.
+
+```javascript
+backToSignInLink: 'https://www.backtosignin.com'
+```
+
+<Note>
+  `signOutLink` is accepted as an alias for `backToSignInLink` for compatibility with older widget versions.
+</Note>
+
+## Registration link
+
+Add a sign-up link below the login form by providing a `registration.click` callback. The widget renders the link automatically when this option is set.
+
+```javascript
+registration: {
+  click: () => {
+    window.location.href = 'https://acme.com/sign-up';
+  }
+}
+```

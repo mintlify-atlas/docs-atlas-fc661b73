@@ -1,0 +1,176 @@
+---
+title: 'npm installation'
+description: 'Install the Okta Sign-In Widget as an npm package and bundle it with your existing build system.'
+keywords: ['npm', 'yarn', 'webpack', 'browserify', 'TypeScript', 'module bundler', 'polyfill', 'IE11']
+---
+
+Installing the widget via npm is the right choice when you have an existing front-end build system and want to manage the widget as a versioned dependency alongside your other packages.
+
+**Use the npm approach when:**
+- You manage dependencies with npm or yarn
+- You use a module bundler such as Webpack or Browserify
+- You do not want to load scripts from third-party CDN URLs at runtime
+
+If you prefer a simpler setup without a build system, see [CDN installation](/guides/cdn-installation) instead.
+
+## Install the package
+
+<CodeGroup>
+
+```bash npm
+npm install @okta/okta-signin-widget --save
+```
+
+```bash yarn
+yarn add @okta/okta-signin-widget
+```
+
+</CodeGroup>
+
+This installs the latest version to `node_modules/@okta/okta-signin-widget`.
+
+## TypeScript configuration
+
+If your project uses TypeScript, enable synthetic default imports in your `tsconfig.json`:
+
+<CodeGroup>
+
+```json tsconfig.json (standard TypeScript)
+{
+  "compilerOptions": {
+    "allowSyntheticDefaultImports": true
+  }
+}
+```
+
+```json tsconfig.json (Angular)
+{
+  "angularCompilerOptions": {
+    "allowSyntheticDefaultImports": true
+  }
+}
+```
+
+</CodeGroup>
+
+## Package contents
+
+After installation, the widget source files are located at `node_modules/@okta/okta-signin-widget/dist/` with this structure:
+
+```
+node_modules/@okta/okta-signin-widget/dist/
+├── css/
+│   └── okta-sign-in.min.css
+├── font/
+├── img/
+├── js/
+│   ├── okta-sign-in.min.js
+│   ├── okta-sign-in.no-polyfill.min.js
+│   └── okta-sign-in.js
+├── labels/
+└── sass/
+```
+
+| Directory | Contents |
+|-----------|----------|
+| `css/` | Main CSS file for widget styles |
+| `font/` | Base font files used in the widget UI |
+| `img/` | Image files used in the widget UI |
+| `js/` | Bundled JS files (UMD format, with and without polyfill, plus a development build) |
+| `labels/` | Localized strings in JSON and properties formats (50+ languages) |
+| `sass/` | Sass source files for generating a custom theme |
+
+## Importing the widget
+
+### Module bundler (Webpack or Browserify)
+
+Require the widget module directly instead of copying the JS bundle as a global:
+
+```javascript
+// Load the Sign-In Widget module
+var OktaSignIn = require('@okta/okta-signin-widget');
+
+// Initialize with your OIDC configuration
+var signIn = new OktaSignIn({
+  issuer: 'https://{yourOktaDomain}/oauth2/default',
+  clientId: '{{clientId of your OIDC app}}',
+  redirectUri: '{{redirectUri configured in OIDC app}}',
+});
+```
+
+Source maps are provided as external `.map` files. If you use Webpack, load them with the [source-map-loader](https://github.com/webpack-contrib/source-map-loader) plugin.
+
+### Importing CSS
+
+Include widget styles in your bundle using [style-loader](https://webpack.js.org/loaders/style-loader/) or [mini-css-extract-plugin](https://github.com/webpack-contrib/mini-css-extract-plugin):
+
+```javascript
+import '@okta/okta-signin-widget/css/okta-sign-in.min.css';
+```
+
+Alternatively, copy the `css/` directory to your public assets folder (see [copy assets](#copy-assets) below).
+
+### IE11 polyfill
+
+If you need to support IE11, import the polyfill **before** the widget module:
+
+```javascript
+import polyfill from '@okta/okta-signin-widget/polyfill';
+```
+
+Or using CommonJS:
+
+```javascript
+const polyfill = require('@okta/okta-signin-widget/polyfill');
+```
+
+## Browserify: `--noparse` option
+
+If you bundle your app with Browserify, use the `--noparse` flag on the widget's entry file to prevent Browserify from parsing it (it is already a self-contained bundle):
+
+```bash
+browserify main.js \
+  --noparse=$PWD/node_modules/@okta/okta-signin-widget/dist/js/okta-sign-in.entry.js \
+  --outfile=bundle.js
+```
+
+## Copy assets
+
+For production deployments, copy the static asset directories to a publicly served folder in your application. The directories you need are:
+
+- `css/`
+- `font/`
+- `img/`
+- `js/`
+- `labels/`
+
+<Steps>
+  <Step title="Copy assets to your public directory">
+    Use your build system's copy task or a script to move the asset directories. For example, with a simple shell script:
+
+    ```bash
+    cp -r node_modules/@okta/okta-signin-widget/dist/css   public/okta/
+    cp -r node_modules/@okta/okta-signin-widget/dist/font  public/okta/
+    cp -r node_modules/@okta/okta-signin-widget/dist/img   public/okta/
+    cp -r node_modules/@okta/okta-signin-widget/dist/js    public/okta/
+    cp -r node_modules/@okta/okta-signin-widget/dist/labels public/okta/
+    ```
+  </Step>
+  <Step title="Configure the widget's assets base URL">
+    Tell the widget where to find its assets at runtime using the `assets.baseUrl` configuration option:
+
+    ```javascript
+    var signIn = new OktaSignIn({
+      issuer: 'https://{yourOktaDomain}/oauth2/default',
+      clientId: '{{clientId of your OIDC app}}',
+      redirectUri: '{{redirectUri configured in OIDC app}}',
+      assets: {
+        baseUrl: '/okta',
+      },
+    });
+    ```
+  </Step>
+  <Step title="Initialize and render the widget">
+    See the [embedded widget guide](/guides/embedded-widget) for full initialization and render examples for both SPA and web applications.
+  </Step>
+</Steps>

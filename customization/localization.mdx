@@ -1,0 +1,171 @@
+---
+title: 'Localization'
+description: 'Configure the language, override text strings, and self-host language assets for the Okta Sign-In Widget.'
+keywords: ['localization', 'i18n', 'language', 'translation', 'internationalization']
+---
+
+The Sign-In Widget ships with support for 28 languages. You can set the active language explicitly, override individual strings, and serve language files from your own infrastructure.
+
+## Supported languages
+
+<AccordionGroup>
+  <Accordion title="All 28 supported languages">
+
+| Code | Language |
+|------|----------|
+| `cs` | Czech |
+| `da` | Danish |
+| `de` | German |
+| `el` | Greek |
+| `en` | English |
+| `es` | Spanish |
+| `eu` | Basque |
+| `fi` | Finnish |
+| `fr` | French |
+| `ht` | Haitian Creole |
+| `hu` | Hungarian |
+| `id` | Indonesian |
+| `it` | Italian |
+| `ja` | Japanese |
+| `ko` | Korean |
+| `ms` | Malaysian |
+| `nb` | Norwegian |
+| `nl-NL` | Dutch |
+| `pl` | Polish |
+| `pt-BR` | Portuguese (Brazil) |
+| `ro` | Romanian |
+| `ru` | Russian |
+| `sv` | Swedish |
+| `th` | Thai |
+| `tr` | Turkish |
+| `uk` | Ukrainian |
+| `zh-CN` | Chinese (PRC) |
+| `zh-TW` | Chinese (Taiwan) |
+
+  </Accordion>
+</AccordionGroup>
+
+Support for additional languages can be added with the [`assets.languages`](#assetslanguages) option.
+
+## language
+
+Set the active language of the widget. If omitted, the widget selects a language based on the user's browser preferences, falling back to `en` if the browser language is not supported.
+
+<Tabs>
+  <Tab title="String">
+
+```javascript
+language: 'ja'
+```
+
+  </Tab>
+  <Tab title="Callback">
+
+```javascript
+language: (supportedLanguages, userLanguages) => {
+  // supportedLanguages — array of supported language codes, e.g. ['cs', 'da', ...]
+  // userLanguages — array of language codes from the user's browser preferences
+  return supportedLanguages[0];
+}
+```
+
+  </Tab>
+</Tabs>
+
+## defaultCountryCode
+
+Sets the default country for phone number fields. Defaults to `US` if not specified. The widget uses this value to pre-select the appropriate country calling code.
+
+```javascript
+defaultCountryCode: 'GB'
+```
+
+## i18n overrides
+
+Use the `i18n` option to replace any widget string with custom copy. The object maps language codes to key-value pairs, where each key is a property name from [`login.properties`](https://github.com/okta/okta-signin-widget/blob/master/packages/%40okta/i18n/src/properties/login.properties) or [`country.properties`](https://github.com/okta/okta-signin-widget/blob/master/packages/%40okta/i18n/src/properties/country.properties).
+
+### Overriding login strings
+
+```javascript
+i18n: {
+  'en': {
+    'primaryauth.title': 'Sign in to Acme',
+    'primaryauth.username.placeholder': 'Your Acme Username'
+  },
+  'ja': {
+    'primaryauth.title': 'ACMEにサインイン',
+    'primaryauth.username.placeholder': 'ACMEのユーザー名'
+  }
+}
+```
+
+### Overriding country names
+
+Keys from `country.properties` must be prefixed with `country.`:
+
+```javascript
+i18n: {
+  'en': {
+    'country.AF': 'Afghanistan, edited',
+    'country.AL': 'Albania, edited'
+  }
+}
+```
+
+<Note>
+  The full list of overridable keys is in [login.properties](https://github.com/okta/okta-signin-widget/blob/master/packages/%40okta/i18n/src/properties/login.properties) and [country.properties](https://github.com/okta/okta-signin-widget/blob/master/packages/%40okta/i18n/src/properties/country.properties).
+</Note>
+
+## Self-hosting language assets
+
+By default, the widget only bundles English and loads other languages on demand from the Okta CDN. Use the `assets` options to serve language files from your own servers instead.
+
+### assets.baseUrl
+
+Override the base URL from which language files are fetched.
+
+```javascript
+// Relative path on the same origin
+assets: {
+  baseUrl: '/path/to/dist'
+}
+
+// Full URL
+assets: {
+  baseUrl: 'https://acme.com/assets/dist'
+}
+```
+
+<Note>
+  Language JSON files are located in the `dist/labels/json` folder of the [npm package](https://www.npmjs.com/package/@okta/okta-signin-widget). Copy this folder to your server to match the expected path structure.
+</Note>
+
+### assets.languages
+
+Specify which languages are available under `{assets.baseUrl}/labels/json/`. This option overrides the default supported language list. If an unsupported language is requested — either explicitly via `language` or through browser detection — the widget falls back to `en`.
+
+```javascript
+assets: {
+  baseUrl: '/path/to/dist',
+  languages: ['en', 'ja', 'de', 'fr']
+}
+```
+
+### assets.rewrite
+
+Provide a function to rewrite asset paths before they are fetched. This is useful for cache-busting filenames or adjusting paths when hosting on a CDN.
+
+```javascript
+assets: {
+  baseUrl: '/path/to/dist',
+  rewrite: (assetPath) => {
+    // assetPath is relative to baseUrl
+    // Example: "/labels/json/login_ja.json"
+    return someCacheBust(assetPath);
+  }
+}
+```
+
+<Tip>
+  Use `assets.rewrite` together with `assets.baseUrl` when you need to append a content hash or query string to asset filenames for cache invalidation.
+</Tip>

@@ -1,0 +1,163 @@
+---
+title: 'Migrating to v7'
+description: 'Step-by-step guide for upgrading the Okta Sign-In Widget across major versions, covering breaking changes and required code updates.'
+keywords: ['okta', 'sign-in widget', 'migration', 'v7', 'upgrade', 'breaking changes']
+---
+
+This guide covers breaking changes and required updates when upgrading the Okta Sign-In Widget across major versions. The widget follows semantic versioning and Okta's [library version policy](https://developer.okta.com/code/library-versions/), so breaking changes only occur on major version bumps.
+
+## Migrating from 6.x to 7.x
+
+### Identity Engine on by default
+
+In v7, the widget runs against the [Identity Engine](https://developer.okta.com/docs/concepts/oie-intro/) by default, using the [interaction code flow](https://developer.okta.com/docs/concepts/interaction-code/) for OIDC applications.
+
+The `useInteractionCodeFlow` option has been **removed**. A new `useClassicEngine` option has been **added** for teams that need to temporarily remain on the Classic Engine while planning their migration.
+
+<Warning>
+  Support for the Classic Engine and the `useClassicEngine` option will be removed in a future major version. All customers are encouraged to migrate to the Identity Engine. See [Migrating from Classic to OIE](/migration/classic-to-oie) for a full migration guide.
+</Warning>
+
+Update your widget initialization as follows:
+
+```javascript
+// Before (v6)
+var signIn = new OktaSignIn({
+  useInteractionCodeFlow: true, // [!code --]
+  baseUrl: 'https://{yourOktaDomain}',
+});
+
+// After (v7)
+var signIn = new OktaSignIn({
+  useClassicEngine: false, // default — can omit // [!code ++]
+  baseUrl: 'https://{yourOktaDomain}',
+});
+```
+
+If you need to stay on the Classic Engine temporarily while migrating, set `useClassicEngine: true`:
+
+```javascript
+var signIn = new OktaSignIn({
+  useClassicEngine: true, // temporary bridge — will be removed in a future version
+  baseUrl: 'https://{yourOktaDomain}',
+});
+```
+
+### Internal font rename
+
+The custom `montserrat` font has been renamed to `monteserrat-okta`. If your custom CSS references this font by name, update the font-family value accordingly:
+
+```css
+/* Before (v6) */
+font-family: 'montserrat', sans-serif; /* [!code --] */
+
+/* After (v7) */
+font-family: 'monteserrat-okta', sans-serif; /* [!code ++] */
+```
+
+### Minimum Node version
+
+Node **14.18 or greater** is required to install the widget via npm. Upgrade your Node version before running `npm install` or `yarn add`.
+
+```bash
+node --version
+# must be >= 14.18.0
+```
+
+---
+
+## Migrating from 5.x to 6.x
+
+### Minimum `@okta/okta-auth-js` version is 6.0.0
+
+If you create an `@okta/okta-auth-js` instance and pass it to the widget via the `authClient` option, that instance must be version `6.0.0` or higher. Upgrade `okta-auth-js` before upgrading the widget:
+
+```bash
+npm install @okta/okta-auth-js@^6.0.0
+```
+
+### Enable synthetic imports for TypeScript apps
+
+TypeScript projects must enable `allowSyntheticDefaultImports` in `tsconfig.json`:
+
+```json
+{
+  "compilerOptions": {
+    "allowSyntheticDefaultImports": true
+  }
+}
+```
+
+Angular (TypeScript) projects need the same setting under `angularCompilerOptions`:
+
+```json
+{
+  "angularCompilerOptions": {
+    "allowSyntheticDefaultImports": true
+  }
+}
+```
+
+---
+
+## Migrating from 4.x to 5.x
+
+### `showSignInToGetTokens` no longer redirects
+
+`showSignInToGetTokens` now returns a `Promise` that resolves to an object containing tokens. This eliminates the round-trip redirect to Okta. A `redirectUri` must still be configured, but callback logic is no longer required when using this method.
+
+<Note>
+  If your application requires a redirect for server-side processing of an authorization code, use `showSignInAndRedirect` instead.
+</Note>
+
+```javascript
+// Before (v4) — relied on redirect callback
+signIn.showSignInToGetTokens({
+  clientId: '{clientId}',
+  redirectUri: '{redirectUri}',
+  getAccessToken: true,
+  getIdToken: true,
+  scope: 'openid profile email',
+});
+
+// After (v5) — handle tokens directly from the resolved Promise
+signIn.showSignInToGetTokens({
+  clientId: '{clientId}',
+  redirectUri: '{redirectUri}',
+}).then(function(tokens) {
+  // tokens.accessToken, tokens.idToken
+});
+```
+
+### `.widgetrc` renamed to `.widgetrc.js`
+
+The `.widgetrc` JSON config file has been removed. Rename it to `.widgetrc.js` and export its contents as a CommonJS module:
+
+```diff
+- {
+-   widgetOptions: {
++ module.exports = {
+    baseUrl: 'http://localhost:3000',
+    logo: '/img/logo_widgico.png',
+    logoText: 'Windico',
+    features: {
+      router: true,
+      rememberMe: true,
+    },
+    assets: {
+      baseUrl: '/'
+    }
+  };
+- }
+```
+
+### `renderEl` and `setCookieAndRedirect` are discouraged for OIDC flows
+
+Use `showSignInAndRedirect` when a redirect is required, or `showSignInToGetTokens` when no redirect is needed. Avoid calling `setCookieAndRedirect` with a URL parameter; call it with no arguments to redirect to the configured `redirectUri`.
+
+---
+
+## Getting help
+
+- [Okta Developer Forum](https://devforum.okta.com) — questions about the widget or Okta APIs
+- [GitHub Issues](https://github.com/okta/okta-signin-widget/issues) — bug reports and feature requests

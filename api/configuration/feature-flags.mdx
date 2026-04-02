@@ -1,0 +1,81 @@
+---
+title: 'Feature flags'
+description: 'Enable or disable specific widget behaviors using the features configuration object.'
+keywords: ['okta', 'sign-in widget', 'features', 'feature flags', 'configuration']
+---
+
+The `features` object lets you enable or disable specific widget behaviors. Pass it as part of the configuration object passed to `OktaSignIn`.
+
+```javascript
+var signIn = new OktaSignIn({
+  issuer: 'https://{yourOktaDomain}/oauth2/default',
+  clientId: '{yourClientId}',
+  redirectUri: '{yourRedirectUri}',
+  features: {
+    showPasswordToggleOnSignInPage: true,
+    showIdentifier: true,
+    hideSignOutLinkInMFA: false,
+    rememberMe: true,
+    autoFocus: true,
+    disableAutocomplete: false,
+  }
+});
+```
+
+---
+
+<ParamField body="features.showPasswordToggleOnSignInPage" type="boolean" default="true">
+  Shows an eye icon on the sign-in page that allows users to toggle the visibility of their entered password.
+
+  The password is hidden by default even when this flag is enabled. When revealed, the password is visible for 30 seconds before being automatically hidden again.
+</ParamField>
+
+<ParamField body="features.showIdentifier" type="boolean" default="true">
+  Shows the user's identifier (typically their username or email) on any view that has user context, such as MFA challenge screens.
+
+  Set to `false` to hide the identifier from these views.
+</ParamField>
+
+<ParamField body="features.hideSignOutLinkInMFA" type="boolean" default="false">
+  Hides the "Back to sign in" link during authenticator enrollment and MFA challenge flows.
+
+  Set to `true` to prevent users from abandoning MFA enrollment or challenge steps by navigating back to the sign-in page.
+</ParamField>
+
+<ParamField body="features.rememberMe" type="boolean" default="true">
+  Pre-fills the identifier field with the previously used username when the widget loads.
+
+  <Note>
+    This feature also depends on the "Remember me" setting in your Okta org's sign-on policy. If the admin has disabled it, this flag has no effect.
+  </Note>
+</ParamField>
+
+<ParamField body="features.autoFocus" type="boolean" default="true">
+  Automatically focuses the first input field of any form when it is rendered. Disabling this can be useful when the widget is embedded in a page where automatic focus would disrupt the user's flow.
+</ParamField>
+
+<ParamField body="features.disableAutocomplete" type="boolean" default="false">
+  Sets the `autocomplete` attribute to `off` on all input fields in the widget. This prevents browsers from auto-filling saved credentials or other values into widget inputs.
+</ParamField>
+
+---
+
+## Complete example
+
+The following example shows all available feature flags configured explicitly:
+
+```javascript
+var signIn = new OktaSignIn({
+  issuer: 'https://{yourOktaDomain}/oauth2/default',
+  clientId: '{yourClientId}',
+  redirectUri: '{yourRedirectUri}',
+  features: {
+    showPasswordToggleOnSignInPage: true,
+    showIdentifier: true,
+    hideSignOutLinkInMFA: false,
+    rememberMe: true,
+    autoFocus: true,
+    disableAutocomplete: false,
+  }
+});
+```

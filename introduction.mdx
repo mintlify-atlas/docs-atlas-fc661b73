@@ -1,0 +1,72 @@
+---
+title: "Introduction"
+description: "What the Okta Sign-In Widget is and how to choose the right deployment model for your app."
+---
+
+The Okta Sign-In Widget is a self-contained JavaScript library that delivers a production-ready authentication UI. It handles login, registration, multi-factor authentication, password reset, and more — without requiring any additional runtime dependencies.
+
+The widget is built on HTML, CSS, and JavaScript. You can embed it directly into your application or use an Okta-hosted version. Either way, it integrates with the Okta platform via OpenID Connect (OIDC) and OAuth 2.0.
+
+## Deployment models
+
+There are three ways to use the widget. Choose based on how much control you need over the sign-in experience.
+
+<CardGroup cols={3}>
+  <Card title="Okta-hosted (default)" icon="cloud">
+    Okta provides a sign-in page at your organization's Okta URL. Users are redirected there to authenticate, then redirected back to your app. No code changes required. You can customize the background image and logo via the Admin UI.
+  </Card>
+  <Card title="Okta-hosted (custom domain)" icon="globe">
+    Same as the default hosted page, but served under a subdomain of your own top-level domain. You can fully customize the page template with your own branding and HTML. Your app uses the same redirect-based hosted flow.
+  </Card>
+  <Card title="Embedded (self-hosted)" icon="brackets-curly">
+    You include the widget directly in your application's HTML. This gives you the highest level of control over configuration, styling, and behavior. SPA apps can receive tokens without a redirect; server-side web apps use a redirect-based OAuth flow.
+  </Card>
+</CardGroup>
+
+<Note>
+  If you are using the Okta-hosted custom domain page, the page includes a configuration object with all required values. You generally do not need to modify it. If you do, take care not to remove required values.
+</Note>
+
+## Okta Identity Engine and Classic Engine
+
+The widget supports both Okta Identity Engine (OIE) and Classic Engine.
+
+- **Identity Engine** is the current platform. It uses the [interaction code flow](https://developer.okta.com/docs/concepts/interaction-code/) and supports passwordless authentication, flexible MFA policies, and other modern identity features. This documentation assumes Identity Engine unless otherwise noted.
+- **Classic Engine** is the legacy platform. If your org has not upgraded, set `useClassicEngine: true` in your widget configuration. See the [Classic Engine guide](https://github.com/okta/okta-signin-widget/blob/master/docs/classic.md) for details.
+
+## Related SDKs
+
+The widget is self-contained and has no runtime dependencies. However, your application may need additional capabilities such as token storage, renewal, session management, or server-side callback handling. The following SDKs are fully compatible with the widget:
+
+| SDK | Runtime | Use case |
+|-----|---------|----------|
+| [okta-auth-js](https://github.com/okta/okta-auth-js) | Browser or Node.js | Token management, session handling, OAuth callbacks. The widget exposes this as `signIn.authClient`. |
+| [okta-react](https://github.com/okta/okta-react) | Browser (React) | React integration with routing and `useOktaAuth` hook |
+| [okta-angular](https://github.com/okta/okta-angular) | Browser (Angular) | Angular integration with route guards and `OktaAuthService` |
+| [okta-vue](https://github.com/okta/okta-vue) | Browser (Vue) | Vue integration with navigation guards |
+
+Server-side frameworks (Java Spring Boot, ASP.NET, Go, PHP, Python, etc.) have their own SDKs for handling the OAuth callback. See the [sample applications](https://github.com/okta/okta-auth-js/tree/master/samples) for complete end-to-end examples.
+
+## Browser support
+
+The widget supports all modern browsers. The standard CDN bundle (`okta-sign-in.min.js`) includes a polyfill for IE11 compatibility. If you do not need IE11 support, use the `no-polyfill` bundle to reduce load time.
+
+| Bundle | File | IE11 | Notes |
+|--------|------|------|-------|
+| Standard | `okta-sign-in.min.js` | Yes | Includes polyfill. Recommended default. |
+| No-polyfill | `okta-sign-in.no-polyfill.min.js` | No | Smaller download for modern browsers. |
+| OIE only | `okta-sign-in.oie.min.js` | No | Smallest bundle; Identity Engine orgs only. |
+| Classic only | `okta-sign-in.classic.min.js` | No | Classic Engine orgs only. |
+
+For detailed browser and OS support requirements, see the [Okta platform support page](https://help.okta.com/en/prod/Content/Topics/Miscellaneous/Platforms_Browser_OS_Support.htm).
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="SPA quickstart" icon="rocket" href="/quickstart-spa">
+    Embed the widget in a Single Page Application and receive tokens without a full redirect.
+  </Card>
+  <Card title="Web app quickstart" icon="server" href="/quickstart-web">
+    Use the widget in a server-side web application with a redirect-based OAuth flow.
+  </Card>
+</CardGroup>

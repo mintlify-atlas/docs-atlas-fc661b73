@@ -1,0 +1,150 @@
+---
+title: 'OktaSignIn'
+description: 'Constructor for the Okta Sign-In Widget. Creates a new widget instance configured for your Okta organization.'
+keywords: ['okta', 'sign-in widget', 'constructor', 'OktaSignIn', 'authClient']
+---
+
+The `OktaSignIn` constructor creates a new instance of the Sign-In Widget. You must instantiate the widget before calling any methods or subscribing to events.
+
+## Import
+
+<CodeGroup>
+
+```javascript ESM
+import OktaSignIn from '@okta/okta-signin-widget';
+```
+
+```javascript CommonJS
+const OktaSignIn = require('@okta/okta-signin-widget');
+```
+
+</CodeGroup>
+
+## Signature
+
+```typescript
+new OktaSignIn(options: WidgetOptions): OktaSignIn
+```
+
+`WidgetOptions` extends a subset of `OktaAuthOptions` from `@okta/okta-auth-js` and adds widget-specific fields.
+
+<ParamField body="options" type="WidgetOptions" required>
+  Configuration object for the widget. See the sections below for common fields.
+
+  <Expandable title="Core OIDC options">
+    <ParamField body="issuer" type="string">
+      The Authorization Server issuer URL. For the default org authorization server: `https://{yourOktaDomain}/oauth2/default`.
+    </ParamField>
+    <ParamField body="clientId" type="string">
+      The client ID of your OIDC application registered in Okta.
+    </ParamField>
+    <ParamField body="redirectUri" type="string">
+      The URI Okta will redirect to after authentication. Must match an entry in your app's allowed redirect URIs.
+    </ParamField>
+    <ParamField body="state" type="string">
+      An opaque value used to maintain state between the request and callback. Returned unchanged on redirect.
+    </ParamField>
+    <ParamField body="scopes" type="string[]">
+      OAuth 2.0 scopes to request. Defaults to `['openid', 'email']`.
+    </ParamField>
+    <ParamField body="el" type="string">
+      CSS selector for the container element to render the widget into (e.g. `'#osw-container'`).
+    </ParamField>
+  </Expandable>
+
+  <Expandable title="Auth client options">
+    <ParamField body="authClient" type="WidgetOktaAuthInterface">
+      A pre-configured `OktaAuth` instance to use instead of creating one from options. When set, `authParams` is ignored.
+    </ParamField>
+    <ParamField body="authParams" type="AuthParams">
+      Additional options passed to the internally-created `OktaAuth` instance. Supports any `OktaAuthOptions` not directly exposed by the widget.
+    </ParamField>
+    <ParamField body="baseUrl" type="string">
+      Your Okta domain (e.g. `https://{yourOktaDomain}`). Required when passing a custom `authClient`.
+    </ParamField>
+  </Expandable>
+
+  <Expandable title="Display options">
+    <ParamField body="logo" type="string">
+      URL for a custom logo displayed at the top of the widget.
+    </ParamField>
+    <ParamField body="logoText" type="string">
+      Accessible alt text for the logo.
+    </ParamField>
+    <ParamField body="brandName" type="string">
+      Brand name shown in widget text.
+    </ParamField>
+    <ParamField body="language" type="string">
+      Language code for widget text (e.g. `'en'`, `'fr'`, `'ja'`).
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Usage
+
+### Minimal configuration for embedded widgets
+
+Provide `issuer`, `clientId`, and `redirectUri` to configure the widget with OIDC.
+
+```javascript
+const signIn = new OktaSignIn({
+  issuer: 'https://{yourOktaDomain}/oauth2/default',
+  clientId: '{yourClientId}',
+  redirectUri: '{yourRedirectUri}',
+});
+```
+
+### Passing a pre-configured authClient
+
+You can create an `OktaAuth` instance outside the widget and pass it in. This gives you full control over `@okta/okta-auth-js` configuration.
+
+```javascript
+const authClient = new OktaAuth({
+  issuer: 'https://{yourOktaDomain}/oauth2/default',
+  clientId: '{yourClientId}',
+  redirectUri: '{yourRedirectUri}',
+});
+
+const signIn = new OktaSignIn({
+  baseUrl: 'https://{yourOktaDomain}',
+  authClient: authClient,
+});
+
+// signIn.authClient === authClient
+```
+
+<Warning>
+  When using the `authClient` option, install the **same version** of `@okta/okta-auth-js` as the one bundled with the widget. Check `node_modules/@okta/okta-signin-widget/package.json` to confirm the version.
+</Warning>
+
+### Passing authParams for advanced configuration
+
+Use `authParams` to pass options to the internally-created `OktaAuth` instance that are not directly supported as top-level widget options.
+
+```javascript
+const signIn = new OktaSignIn({
+  issuer: 'https://{yourOktaDomain}/oauth2/default',
+  clientId: '{yourClientId}',
+  redirectUri: '{yourRedirectUri}',
+  authParams: {
+    ignoreSignature: true,
+  },
+});
+```
+
+<Note>
+  `authParams` is ignored when an `authClient` instance is passed directly.
+</Note>
+
+## Properties
+
+### authClient
+
+The widget exposes the underlying `@okta/okta-auth-js` instance as a public property. Use it to call Auth JS methods directly after the widget is instantiated.
+
+```javascript
+const tokens = await signIn.authClient.tokenManager.getTokens();
+const isLoggedIn = await signIn.authClient.isAuthenticated();
+```
+
+All Auth JS methods are available via `signIn.authClient`. See the [okta-auth-js API reference](https://github.com/okta/okta-auth-js#api-reference) for the full list.

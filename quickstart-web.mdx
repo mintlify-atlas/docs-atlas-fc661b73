@@ -1,0 +1,202 @@
+---
+title: "Web app quickstart"
+description: "Embed the Okta Sign-In Widget in a server-side web application using a redirect-based OAuth flow."
+---
+
+A server-side web application processes requests on the server and renders HTML for the browser. Unlike a SPA, OAuth tokens are received server-side on a redirect callback — the widget always completes the flow by redirecting the browser through Okta.
+
+This approach requires PKCE (Proof Key for Code Exchange). Your server generates a code verifier and challenge before rendering the sign-in page; after the redirect, your server exchanges the authorization code for tokens.
+
+## Prerequisites
+
+- An Okta org on [Identity Engine](https://developer.okta.com/docs/guides/oie-intro/).
+- An OIDC app configured in the Okta Admin Console with:
+  - **Application type**: Web Application
+  - **Grant type**: Authorization Code
+  - **Sign-in redirect URI** matching the server-side callback route you will implement (e.g., `https://yourapp.example.com/login/callback`)
+- A server-side framework for handling the OAuth callback (Node.js, Java, Python, .NET, Go, PHP, etc.)
+
+## Steps
+
+<Steps>
+  <Step title="Install the widget">
+    Add the widget to your project. For server-rendered pages, the CDN is a common choice since there is no client-side build step.
+
+    <CodeGroup>
+
+    ```bash npm
+    npm install @okta/okta-signin-widget
+    ```
+
+    ```bash yarn
+    yarn add @okta/okta-signin-widget
+    ```
+
+    ```html CDN
+    <!-- Latest CDN production JavaScript and CSS -->
+    <script
+      src="https://global.oktacdn.com/okta-signin-widget/7.44.1/js/okta-sign-in.min.js"
+      type="text/javascript"
+      integrity="sha384-GwQd4PhvKBkqNdMot3SLbL9Tai8+4vKODndUyU21AzBbvRLvH3yFlTSUagEomTJo"
+      crossorigin="anonymous">
+    </script>
+    <link
+      href="https://global.oktacdn.com/okta-signin-widget/7.44.1/css/okta-sign-in.min.css"
+      type="text/css"
+      rel="stylesheet"
+      integrity="sha384-Q8YNAEc6nfN33qNpPh3+oYA8H9UumofLRDCLUdO4mGqrwT+DbffCWNZhITd0sZ2V"
+      crossorigin="anonymous" />
+    ```
+
+    </CodeGroup>
+  </Step>
+
+  <Step title="Add a container element">
+    Add an empty element to the sign-in page your server renders. The widget mounts into this element.
+
+    ```html
+    <!DOCTYPE html>
+    <html lang="en">
+      <head>
+        <meta charset="UTF-8" />
+        <title>Sign In</title>
+        <!-- Include widget CSS here if not using CDN link tag above -->
+      </head>
+      <body>
+        <div id="osw-container"></div>
+
+        <!-- Widget script and initialization code go here -->
+      </body>
+    </html>
+    ```
+  </Step>
+
+  <Step title="Initialize the widget with PKCE parameters">
+    Your server must generate a PKCE code verifier and challenge before rendering the sign-in page. Pass the challenge (along with a `state` value for CSRF protection) to the widget constructor.
+
+    The `state` and `codeChallenge` values are rendered into the page by your server-side template.
+
+    ```javascript
+    var signIn = new OktaSignIn({
+      issuer: 'https://{yourOktaDomain}/oauth2/default',
+      clientId: '{clientId of your OIDC app}',
+      redirectUri: '{redirectUri configured in OIDC app}',
+      state: '{state passed from backend}',         // any string; returned on callback for CSRF validation
+      codeChallenge: '{PKCE code challenge from backend}', // S256-hashed code verifier
+    });
+    ```
+
+    <Warning>
+      PKCE is required for the interaction code flow used by Identity Engine. Your server must store the code verifier in the user's session so it can be used to exchange the authorization code for tokens on the callback.
+    </Warning>
+  </Step>
+
+  <Step title="Render the widget">
+    Call `showSignInAndRedirect` to render the widget. When the user successfully authenticates, the widget redirects the browser to Okta, which then redirects to your `redirectUri` with an authorization code.
+
+    ```javascript
+    signIn.showSignInAndRedirect({
+      el: '#osw-container'
+    }).catch(function(error) {
+      // This function is called for unrecoverable errors only.
+      // Known error codes: CONFIG_ERROR, UNSUPPORTED_BROWSER_ERROR
+      console.error('Sign-in error:', error);
+    });
+    ```
+
+    <Note>
+      `showSignInAndRedirect` always redirects. Unlike `showSignIn`, the returned promise never resolves with tokens — the browser navigates away as part of the flow. Your server handles the result at the `redirectUri`.
+    </Note>
+  </Step>
+
+  <Step title="Handle the OAuth callback server-side">
+    After authentication, Okta redirects the browser to your `redirectUri` with query parameters:
+
+    - **Success**: `interaction_code` and `state`
+    - **Failure**: `error`, `error_description`, and `state`
+
+    Your server-side route must:
+    1. Validate that `state` matches the value stored in the user's session (CSRF check).
+    2. Exchange the `interaction_code` for tokens using the `code_verifier` from the session.
+    3. Store the tokens and redirect the user to the originally requested page.
+
+    The exact implementation depends on your server framework. Okta provides server-side SDKs that handle this exchange for you:
+
+    | Language | SDK |
+    |----------|-----|
+    | Node.js | [okta-auth-js](https://github.com/okta/okta-auth-js) |
+    | Java | [okta-spring-boot](https://github.com/okta/okta-spring-boot) |
+    | .NET | [okta-auth-dotnet](https://github.com/okta/okta-auth-dotnet) |
+
+    For a Node.js/Express example, the callback handler looks like:
+
+    ```javascript
+    // Server-side route: GET /login/callback
+    app.get('/login/callback', async (req, res) => {
+      const { interaction_code, state, error, error_description } = req.query;
+
+      // Validate state matches session value (CSRF check)
+      if (state !== req.session.state) {
+        return res.status(403).send('Invalid state parameter');
+      }
+
+      if (error) {
+        return res.status(400).send(`Authentication error: ${error_description}`);
+      }
+
+      // Exchange interaction_code for tokens using stored code_verifier
+      const tokens = await authClient.token.exchangeCodeForTokens({
+        interactionCode: interaction_code,
+        codeVerifier: req.session.codeVerifier,
+      });
+
+      // Store tokens in session and redirect
+      req.session.tokens = tokens;
+      res.redirect('/dashboard');
+    });
+    ```
+
+    <Tip>
+      Complete end-to-end examples are available for [Node.js/Express](https://github.com/okta/okta-auth-js/tree/master/samples/generated/express-embedded-sign-in-widget), [Java Spring Boot](https://github.com/okta/samples-java-spring), [Python Flask](https://github.com/okta/samples-python-flask), and other frameworks in the Okta samples repositories.
+    </Tip>
+  </Step>
+</Steps>
+
+## Email verify callback
+
+If your sign-on policy uses [Email Magic Link / OTP](https://developer.okta.com/docs/guides/authenticators-okta-email/-/main/), users click a link in an email that redirects back to your application's email verify callback URI. The URL includes `state` and `otp` query parameters.
+
+Your server should render the widget again on that page, passing the `otp` value to the constructor. The widget will automatically resume the flow:
+
+```javascript
+// Rendered at your email verify callback URI
+// e.g., /login/email-verify?state=XYZ&otp=ABC
+var signIn = new OktaSignIn({
+  issuer: 'https://{yourOktaDomain}/oauth2/default',
+  clientId: '{clientId of your OIDC app}',
+  redirectUri: '{redirectUri configured in OIDC app}',
+  state: '{state from URL query parameter}',
+  otp: '{otp from URL query parameter}',
+});
+
+signIn.showSignInAndRedirect({
+  el: '#osw-container'
+}).catch(function(error) {
+  console.error('Email verify error:', error);
+});
+```
+
+<Warning>
+  Email verify callbacks can only be handled once. After the flow completes, redirect the user to a different URL to prevent errors on page reload.
+</Warning>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="API reference" icon="code" href="/api/okta-sign-in">
+    Full reference for the `OktaSignIn` constructor, all methods, events, and configuration options.
+  </Card>
+  <Card title="SPA quickstart" icon="rocket" href="/quickstart-spa">
+    Building a Single Page Application instead? Use `showSignIn` to receive tokens without a full redirect.
+  </Card>
+</CardGroup>

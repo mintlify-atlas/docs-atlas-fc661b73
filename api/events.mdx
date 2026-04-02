@@ -1,0 +1,150 @@
+---
+title: 'Events'
+description: 'Events emitted by the Okta Sign-In Widget. Subscribe with on() and unsubscribe with off().'
+keywords: ['okta', 'sign-in widget', 'events', 'ready', 'afterError', 'afterRender']
+---
+
+The widget emits three events during its lifecycle. Use [`on()`](/api/methods#on) to subscribe and [`off()`](/api/methods#off) to unsubscribe.
+
+```typescript
+type EventName = 'ready' | 'afterError' | 'afterRender';
+```
+
+<Note>
+  Event handlers registered with `on()` are wrapped internally. If a handler throws or returns a rejected promise, the error is caught and logged (`[okta-signin-widget] "{event}" event handler error: ...`) rather than propagating as an unhandled rejection.
+</Note>
+
+## Event context types
+
+All event callbacks receive an `EventContext` object as their first argument.
+
+<ResponseField name="context" type="EventContext" required>
+  Describes the widget's current state when the event fired.
+
+  <Expandable title="EventContext properties">
+    <ResponseField name="controller" type="string | null" required>
+      The name of the current controller (view) that triggered the event.
+    </ResponseField>
+    <ResponseField name="formName" type="string">
+      The name of the current form, when applicable.
+    </ResponseField>
+    <ResponseField name="authenticatorKey" type="string">
+      The authenticator key for the current step, when applicable.
+    </ResponseField>
+    <ResponseField name="methodType" type="string">
+      The method type for the current authenticator step, when applicable.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## ready
+
+Fired once when the widget is ready for user interaction. This event fires after the first `afterRender` event.
+
+```typescript
+type EventCallback = (context: EventContext) => void;
+```
+
+<ResponseField name="context" type="EventContext" required>
+  The context for the initial rendered view. `context.controller` identifies which controller rendered first.
+</ResponseField>
+
+```javascript
+signIn.on('ready', function(context) {
+  // context.controller — name of the initial controller
+  console.log('Widget ready, controller:', context.controller);
+});
+```
+
+<Tip>
+  Use `ready` to hide a loading indicator or reveal the container element only after the widget has finished its initial render.
+</Tip>
+
+---
+
+## afterError
+
+Fired when the widget encounters an error it cannot recover from, or when an API error occurs during an authentication step.
+
+```typescript
+type EventCallbackWithError = (context: EventContext, error: EventErrorContext) => void;
+```
+
+<ResponseField name="context" type="EventContext" required>
+  The context for the controller where the error occurred.
+</ResponseField>
+
+<ResponseField name="error" type="EventErrorContext" required>
+  Details about the error.
+
+  <Expandable title="EventErrorContext properties">
+    <ResponseField name="name" type="string">
+      The error name (Classic Engine). For example, `'CONFIG_ERROR'` or `'UNSUPPORTED_BROWSER_ERROR'`.
+    </ResponseField>
+    <ResponseField name="message" type="string">
+      A human-readable description of the error (Classic Engine).
+    </ResponseField>
+    <ResponseField name="statusCode" type="number">
+      The HTTP status code, when the error originated from an API response (Classic Engine).
+    </ResponseField>
+    <ResponseField name="errorSummary" type="string">
+      A summary of the error (Identity Engine / OIE).
+    </ResponseField>
+    <ResponseField name="xhr" type="ErrorXHR">
+      The raw XHR response object when available.
+
+      <Expandable title="ErrorXHR properties">
+        <ResponseField name="status" type="number" required>
+          HTTP status code.
+        </ResponseField>
+        <ResponseField name="responseText" type="string" required>
+          Raw response body as text.
+        </ResponseField>
+        <ResponseField name="responseType" type="string">
+          Response MIME type.
+        </ResponseField>
+        <ResponseField name="responseJSON" type="object">
+          Parsed JSON response body, when available.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+```javascript
+signIn.on('afterError', function(context, error) {
+  // context.controller — controller where the error occurred
+  // error.name — error name (Classic Engine)
+  // error.message — error message (Classic Engine)
+  // error.statusCode — HTTP status code, if from an API response
+  // error.errorSummary — error summary (OIE)
+  console.error('Widget error in', context.controller, error);
+});
+```
+
+---
+
+## afterRender
+
+Fired each time a view finishes rendering. This includes the initial render and every subsequent view transition (for example, navigating from the sign-in form to an MFA prompt).
+
+```typescript
+type EventCallback = (context: EventContext) => void;
+```
+
+<ResponseField name="context" type="EventContext" required>
+  The context for the view that just rendered. `context.controller` identifies which controller is now active.
+</ResponseField>
+
+```javascript
+signIn.on('afterRender', function(context) {
+  // context.controller — name of the controller that just rendered
+  console.log('View rendered:', context.controller);
+});
+```
+
+<Note>
+  The `ready` event fires once, after the **first** `afterRender`. If you need to respond to every view change (for example, to update analytics), use `afterRender`. If you only need to know when the widget is initially ready, use `ready`.
+</Note>

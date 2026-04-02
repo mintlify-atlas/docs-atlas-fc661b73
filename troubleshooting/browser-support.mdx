@@ -1,0 +1,187 @@
+---
+title: 'Browser support'
+description: 'Browser compatibility, IE11 polyfill setup, Content Security Policy configuration, and solutions to common Okta Sign-In Widget errors.'
+keywords: ['okta', 'sign-in widget', 'browser support', 'IE11', 'polyfill', 'CSP', 'troubleshooting']
+---
+
+## Supported browsers
+
+The Okta Sign-In Widget supports all modern browsers. For the full official compatibility matrix, see [Platforms, Browsers, and OS Support](https://help.okta.com/en/prod/Content/Topics/Miscellaneous/Platforms_Browser_OS_Support.htm).
+
+In general, the widget targets:
+
+- **Chrome** — latest
+- **Firefox** — latest (53+)
+- **Safari** — latest (7.1+)
+- **Edge** — latest
+- **IE11** — supported with polyfill (see below)
+
+Browsers not supported include Firefox < 53, Safari < 7.1, and Opera < 69.
+
+## Bundle selection
+
+Choose the right bundle based on your browser requirements:
+
+| Bundle | File | IE11 support | Notes |
+|---|---|---|---|
+| `standard` | `okta-sign-in.min.js` | Yes (polyfill included) | Recommended default |
+| `no-polyfill` | `okta-sign-in.no-polyfill.min.js` | No | Smaller for modern-only apps |
+| `oie` | `okta-sign-in.oie.min.js` | No | OIE-only, no polyfill |
+| `classic` | `okta-sign-in.classic.min.js` | No | Classic Engine only |
+| `polyfill` | `okta-sign-in.polyfill.min.js` | Polyfill only | Load separately before any no-polyfill bundle |
+
+## IE11 support
+
+IE11 is supported through the included polyfill. There are three ways to include it depending on how you load the widget.
+
+### CDN — use the standard bundle
+
+The standard CDN bundle includes the polyfill. No additional steps are needed:
+
+```html
+<script
+  src="https://global.oktacdn.com/okta-signin-widget/7.44.1/js/okta-sign-in.min.js"
+  type="text/javascript"
+  crossorigin="anonymous"
+></script>
+```
+
+If you prefer a smaller bundle (such as `oie` or `no-polyfill`), load the standalone polyfill **before** the widget bundle:
+
+```html
+<!-- Polyfill for older browsers — load first -->
+<script
+  src="https://global.oktacdn.com/okta-signin-widget/7.44.1/js/okta-sign-in.polyfill.min.js"
+  type="text/javascript"
+  crossorigin="anonymous"
+></script>
+
+<!-- Widget bundle -->
+<script
+  src="https://global.oktacdn.com/okta-signin-widget/7.44.1/js/okta-sign-in.oie.min.js"
+  type="text/javascript"
+  crossorigin="anonymous"
+></script>
+```
+
+### npm — import the polyfill in your entry file
+
+When bundling with Webpack or another module bundler, import the polyfill before the widget:
+
+```javascript
+import polyfill from '@okta/okta-signin-widget/polyfill';
+// or
+const polyfill = require('@okta/okta-signin-widget/polyfill');
+```
+
+<Note>
+  The polyfill import must appear **before** any widget imports in your entry file to ensure it is evaluated first.
+</Note>
+
+## Content Security Policy (CSP)
+
+The widget injects inline `<script>` and `<style>` blocks at runtime for customization. These blocks may be blocked by a strict Content Security Policy.
+
+Use the `cspNonce` option to pass your page's CSP nonce value to the widget. The widget will apply the nonce to all injected blocks, allowing them to execute under a `nonce-based` CSP policy:
+
+```javascript
+var signIn = new OktaSignIn({
+  issuer: 'https://{yourOktaDomain}/oauth2/default',
+  clientId: '{clientId}',
+  redirectUri: '{https://yourapp.example.com/login/callback}',
+  cspNonce: '{your-nonce}',
+});
+```
+
+<Note>
+  The `nonce` directive was added in CSP Level 2. You may still see CSP errors in older browsers that do not support nonce-based CSP policies.
+</Note>
+
+## Common errors and solutions
+
+<AccordionGroup>
+  <Accordion title="CONFIG_ERROR — missing required configuration">
+    **Cause:** One or more required options (`issuer`, `clientId`, or `redirectUri`) are missing or malformed in your widget configuration.
+
+    **Solution:** Verify your widget initialization includes all three required fields and that they match your OIDC application settings in the Okta Admin Console.
+
+    ```javascript
+    var signIn = new OktaSignIn({
+      issuer: 'https://{yourOktaDomain}/oauth2/default', // required
+      clientId: '{clientId}',                            // required
+      redirectUri: '{https://yourapp.example.com/login/callback}', // required
+    });
+    ```
+
+    Known errors thrown by `showSignIn`, `showSignInToGetTokens`, and `showSignInAndRedirect` include `CONFIG_ERROR`.
+  </Accordion>
+
+  <Accordion title="UNSUPPORTED_BROWSER_ERROR — browser not supported">
+    **Cause:** The user's browser does not meet the minimum requirements, or a required polyfill is missing.
+
+    **Solution:** Either include the polyfill (see [IE11 support](#ie11-support) above) or inform users that they need to upgrade to a supported browser.
+
+    ```javascript
+    signIn.showSignIn({ el: '#sign-in-widget' })
+      .catch(function(err) {
+        if (err.name === 'UNSUPPORTED_BROWSER_ERROR') {
+          // Show a browser upgrade message
+        }
+      });
+    ```
+  </Accordion>
+
+  <Accordion title='"An instance of the widget has already been rendered"'>
+    **Cause:** `showSignIn` (or a similar render method) was called while the widget is already mounted in the DOM. The widget can only be rendered once at a time.
+
+    **Solution:** Call `signIn.remove()` before calling a render method again. This is especially common in single-page applications where the login route is re-entered without a full page reload.
+
+    ```javascript
+    // Remove any existing widget instance before re-rendering
+    signIn.remove();
+    signIn.showSignIn({ el: '#sign-in-widget' });
+    ```
+  </Accordion>
+
+  <Accordion title="Widget not rendering — blank or missing element">
+    **Cause:** The target DOM element does not exist at the time `showSignIn` is called, or the element selector is incorrect.
+
+    **Solution:** Ensure the element referenced by `el` is present in the DOM before calling any render method. If your framework renders the element asynchronously (e.g., after a route transition), wait for the element to be available.
+
+    ```javascript
+    // Verify the element exists before rendering
+    var el = document.getElementById('sign-in-widget');
+    if (!el) {
+      console.error('Target element #sign-in-widget not found in the DOM');
+      return;
+    }
+
+    signIn.showSignIn({ el: '#sign-in-widget' });
+    ```
+  </Accordion>
+
+  <Accordion title="Redirect loop after authentication">
+    **Cause:** The application calls `showSignInAndRedirect` on every page load, including when the browser returns to the `redirectUri` carrying an authorization code. This causes Okta to redirect back, which triggers another render, creating a loop.
+
+    **Solution:** Check `authClient.isLoginRedirect()` before rendering the widget. If the current URL is a redirect callback, handle it with `authClient.handleLoginRedirect()` instead of showing the widget.
+
+    ```javascript
+    if (signIn.authClient.isLoginRedirect()) {
+      // This is the OAuth callback — process it and do not render the widget
+      signIn.authClient.handleLoginRedirect()
+        .then(function() {
+          window.location.replace('/dashboard');
+        });
+    } else {
+      // Normal page load — show the sign-in widget
+      signIn.showSignInAndRedirect({ el: '#sign-in-widget' });
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Getting help
+
+- [Okta Developer Forum](https://devforum.okta.com) — community support and questions
+- [GitHub Issues](https://github.com/okta/okta-signin-widget/issues) — bug reports for the widget itself
+- [Platforms, Browsers, and OS Support](https://help.okta.com/en/prod/Content/Topics/Miscellaneous/Platforms_Browser_OS_Support.htm) — official Okta browser compatibility matrix
